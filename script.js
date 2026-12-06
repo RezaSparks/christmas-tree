@@ -1,136 +1,347 @@
-:root {
-  --gold: #f2d28b;
-  --gold-deep: #c9993f;
-  --ink: #e8efe9;
-  --muted: #a9bdb2;
-  --panel: #0f3329;
+// =====================================
+// CHRISTMAS WISH TREE (2D, v3)
+// =====================================
+
+const addButton = document.getElementById("addWishButton");
+const modal = document.getElementById("wishModal");
+const closeButton = document.getElementById("closeModal");
+const wishForm = document.getElementById("wishForm");
+const tree = document.getElementById("ornaments");
+const wishCount = document.getElementById("wishCount");
+const statusBox = document.getElementById("status");
+const formStatus = document.getElementById("formStatus");
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SVG_NS = "http://www.w3.org/2000/svg";
+const ORNAMENTS = ["star", "bell", "snowflake", "gift", "candy"];
+
+// Wishes become readable on this date (the database enforces it; this is only the on-page note)
+const REVEAL_DATE = new Date("2026-12-25T00:00:00+03:30");
+
+// Safe check: stays false if supabase.js or the Supabase library failed to load
+function db() {
+  try { return typeof supabaseClient !== "undefined" ? supabaseClient : null; }
+  catch (e) { return null; }
 }
 
-* { margin: 0; padding: 0; box-sizing: border-box; }
+// =====================================
+// DRAW THE TREE
+// =====================================
 
-body {
-  min-height: 100vh;
-  background: linear-gradient(180deg, #071c2b 0%, #0a3036 38%, #0b3d33 70%, #082a22 100%);
-  color: var(--ink);
-  font-family: "DM Sans", system-ui, sans-serif;
-  text-align: center;
-  overflow-x: hidden;
+function svgEl(name, attrs, parent) {
+  const el = document.createElementNS(SVG_NS, name);
+  Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+  parent.appendChild(el);
+  return el;
 }
 
-/* ---------- Night sky ---------- */
-.sky {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(1.5px 1.5px at 12% 14%, #fff 50%, transparent),
-    radial-gradient(1px 1px at 28% 32%, #fff 50%, transparent),
-    radial-gradient(1.5px 1.5px at 44% 9%, #fff 50%, transparent),
-    radial-gradient(1px 1px at 63% 22%, #fff 50%, transparent),
-    radial-gradient(1.5px 1.5px at 78% 12%, #fff 50%, transparent),
-    radial-gradient(1px 1px at 90% 30%, #fff 50%, transparent),
-    radial-gradient(1px 1px at 6% 44%, #fff 50%, transparent),
-    radial-gradient(1.5px 1.5px at 94% 52%, #fff 50%, transparent),
-    radial-gradient(ellipse 60% 40% at 50% 46%, rgba(242, 210, 139, 0.16), transparent 70%),
-    radial-gradient(ellipse 70% 30% at 15% 0%, rgba(90, 200, 170, 0.2), transparent 70%),
-    radial-gradient(ellipse 60% 30% at 90% 6%, rgba(140, 110, 210, 0.18), transparent 70%);
-  animation: stars 5s ease-in-out infinite alternate;
+(function buildTree() {
+  const layers = document.getElementById("layers");
+  const garlands = document.getElementById("garlands");
+  const lights = document.getElementById("lights");
+  const cx = 160, n = 6;
+  const tiers = [[46, 140, 62], [92, 205, 88], [142, 272, 114], [196, 340, 140]]; // apex, base, half-width
+
+  // Scalloped bottom edge from right to left; "half" stops at the centre line
+  const edge = (hw, base, count) => {
+    let d = "";
+    for (let k = 0; k < count; k++) {
+      const x0 = cx + hw - (k * 2 * hw) / n;
+      const x1 = cx + hw - ((k + 1) * 2 * hw) / n;
+      d += `Q${((x0 + x1) / 2).toFixed(1)} ${base + 17} ${x1.toFixed(1)} ${base} `;
+    }
+    return d;
+  };
+
+  for (let i = tiers.length - 1; i >= 0; i--) {
+    const [apex, base, hw] = tiers[i];
+    svgEl("path", { d: `M${cx} ${apex} L${cx + hw} ${base} ${edge(hw, base, n)}Z`, fill: `url(#t${i})` }, layers);
+    svgEl("path", { d: `M${cx} ${apex} L${cx - hw} ${base} L${cx - hw * 0.35} ${base} Z`, fill: "#fff", opacity: ".07" }, layers);   // light side
+    svgEl("path", { d: `M${cx} ${apex} L${cx + hw} ${base} ${edge(hw, base, n / 2)}L${cx} ${base} Z`, fill: "#000", opacity: ".2" }, layers); // shadow side
+    svgEl("path", { d: `M${cx + hw} ${base} ${edge(hw, base, n)}`, fill: "none", stroke: "#f6fbff", "stroke-width": 4.5, "stroke-linecap": "round", opacity: ".92" }, layers); // snow on branch tips
+    // a few branch lines
+    for (let b = 1; b <= 3; b++) {
+      const y = apex + ((base - apex) * b) / 4.2;
+      const w = (hw * (y - apex)) / (base - apex) * 0.8;
+      svgEl("path", { d: `M${cx - w} ${y + 6} Q${cx - w / 2} ${y - 3} ${cx} ${y + 2}`, fill: "none", stroke: "#fff", "stroke-width": 1, opacity: ".12" }, layers);
+    }
+  }
+
+  // Garlands with glowing bulbs
+  const colors = ["#fff1b8", "#ffb347", "#ff7b7b", "#8fd3ff"];
+  let count = 0;
+  tiers.forEach(([apex, base, hw]) => {
+    [0.5, 0.82].forEach(f => {
+      const y = apex + (base - apex) * f;
+      const w = (hw * (y - apex)) / (base - apex) * 0.9;
+      const path = svgEl("path", { d: `M${cx - w} ${y} Q${cx} ${y + 24} ${cx + w} ${y}` }, garlands);
+      const length = path.getTotalLength();
+      for (let d = 9; d < length - 5; d += 20) {
+        const p = path.getPointAtLength(d);
+        const g = svgEl("g", { class: "bulb" }, lights);
+        g.style.animationDelay = (-(count * 0.37) % 2.2).toFixed(2) + "s";
+        svgEl("circle", { cx: p.x.toFixed(1), cy: (p.y + 3).toFixed(1), r: 7, fill: colors[count % 4], opacity: ".25" }, g);
+        svgEl("circle", { cx: p.x.toFixed(1), cy: (p.y + 3).toFixed(1), r: 2.8, fill: colors[count % 4] }, g);
+        count++;
+      }
+    });
+  });
+})();
+
+// =====================================
+// SNOW (canvas)
+// =====================================
+
+(function snow() {
+  const canvas = document.getElementById("snow");
+  const ctx = canvas.getContext("2d");
+  let w, h;
+  const flakes = Array.from({ length: 130 }, () => ({
+    x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.6, s: 0.25 + Math.random() * 0.9, p: Math.random() * 6.28
+  }));
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#fff";
+    flakes.forEach(f => {
+      ctx.globalAlpha = 0.35 + f.r * 0.18;
+      ctx.beginPath();
+      ctx.arc(f.x * w, f.y * h, f.r, 0, 6.2832);
+      ctx.fill();
+      if (!reduceMotion) {
+        f.y += (f.s * 0.0012) * (800 / h) + 0.0004 * f.r;
+        f.p += 0.01;
+        f.x += Math.sin(f.p) * 0.0004;
+        if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+      }
+    });
+    if (!reduceMotion) requestAnimationFrame(draw);
+  }
+
+  window.addEventListener("resize", () => { resize(); if (reduceMotion) draw(); });
+  resize();
+  draw();
+})();
+
+// =====================================
+// ORNAMENTS ON THE TREE
+// =====================================
+
+function renderWishes(wishes) {
+  tree.innerHTML = "";
+
+  wishes.forEach((wish, index) => {
+    // Position depends only on the index, so ornaments never jump when new ones arrive
+    const y = 104 + ((index * 0.61803) % 1) * 226;
+    const halfWidth = (140 * (y - 46)) / 294;
+    const x = 160 + (((index * 0.75488) % 1) - 0.5) * 2 * (halfWidth - 18);
+    const kind = ORNAMENTS.includes(wish.ornament) ? wish.ornament : "star";
+
+    const ornament = document.createElement("button");
+    ornament.type = "button";
+    ornament.className = "visitor-ornament";
+    ornament.style.left = (x / 320) * 100 + "%";
+    ornament.style.top = (y / 440) * 100 + "%";
+    ornament.style.animationDelay = Math.min(index, 40) * 0.04 + "s, " + -index * 0.7 + "s";
+    ornament.setAttribute("aria-label", "Ornament from " + wish.display_name);
+
+    const icon = document.createElementNS(SVG_NS, "svg");
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", "#o-" + kind);
+    icon.appendChild(use);
+    ornament.appendChild(icon);
+
+    const name = document.createElement("span");
+    name.className = "visitor-name";
+    name.textContent = wish.display_name;
+    ornament.appendChild(name);
+
+    ornament.addEventListener("click", e => {
+      e.stopPropagation();
+      const wasActive = ornament.classList.contains("active");
+      tree.querySelectorAll(".active").forEach(o => o.classList.remove("active"));
+      if (!wasActive) ornament.classList.add("active");
+    });
+
+    tree.appendChild(ornament);
+  });
+
+  wishCount.textContent = wishes.length;
 }
-@keyframes stars { to { opacity: 0.8; } }
-.moon {
-  position: absolute; top: 7%; left: 8%; width: 54px; height: 54px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fffbe8, #f1e2b0 70%);
-  box-shadow: 0 0 40px 10px rgba(255, 244, 200, 0.25);
+
+document.addEventListener("click", () => {
+  tree.querySelectorAll(".active").forEach(o => o.classList.remove("active"));
+});
+
+// =====================================
+// REVEAL NOTE
+// =====================================
+
+(function revealNote() {
+  const note = document.getElementById("revealNote");
+  const days = Math.ceil((REVEAL_DATE - new Date()) / 86400000);
+  note.textContent = days > 0
+    ? "Wishes stay secret for " + days + (days === 1 ? " more day" : " more days") + ", until 25 December."
+    : "It's Christmas. The wishes are open!";
+})();
+
+// =====================================
+// LOAD WISHES (names + ornaments only)
+// =====================================
+
+async function loadWishes() {
+  const client = db();
+  if (!client) {
+    statusBox.textContent = "Can't connect to the wish tree right now. Please refresh the page.";
+    console.error("supabaseClient is not defined. Check that vendor/supabase.min.js and supabase.js are uploaded and loaded in this order.");
+    return;
+  }
+
+  const { data, error } = await client
+    .from("tree_names")
+    .select("id, display_name, ornament, created_at")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Loading error:", error);
+    statusBox.textContent = "Couldn't load the ornaments. Please try again.";
+    return;
+  }
+  statusBox.textContent = "";
+  renderWishes(data);
 }
-.moon::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 70% 60%, rgba(0, 0, 0, 0.1) 0 8px, transparent 9px), radial-gradient(circle at 30% 70%, rgba(0, 0, 0, 0.08) 0 6px, transparent 7px); }
 
-#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-.container { position: relative; z-index: 2; padding: 40px 20px 36px; }
+// =====================================
+// OPEN AND CLOSE FORM
+// =====================================
 
-h1 {
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-weight: 700;
-  font-size: clamp(34px, 6vw, 60px);
-  line-height: 1.05;
-  background: linear-gradient(180deg, #fff4d2, var(--gold) 55%, var(--gold-deep));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+addButton.addEventListener("click", () => { formStatus.textContent = ""; modal.style.display = "flex"; });
+closeButton.addEventListener("click", () => { modal.style.display = "none"; });
+modal.addEventListener("click", e => { if (e.target === modal) modal.style.display = "none"; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") modal.style.display = "none"; });
+
+// =====================================
+// SUBMIT A WISH
+// =====================================
+
+wishForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const name = document.getElementById("visitorName").value.trim();
+  const message = document.getElementById("visitorWish").value.trim();
+  const picked = wishForm.querySelector('input[name="ornament"]:checked');
+  const ornament = picked && ORNAMENTS.includes(picked.value) ? picked.value : "star";
+
+  if (!name || !message) {
+    formStatus.textContent = "Please complete both fields.";
+    return;
+  }
+
+  const client = db();
+  if (!client) {
+    formStatus.textContent = "Can't connect right now. Please refresh the page and try again.";
+    return;
+  }
+
+  const submitButton = wishForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  submitButton.textContent = "Hanging your ornament...";
+  formStatus.textContent = "";
+
+  try {
+    const { error } = await client.rpc("submit_wish", {
+      p_name: name,
+      p_ornament: ornament,
+      p_message: message
+    });
+    if (error) throw error;
+
+    wishForm.reset();
+    modal.style.display = "none";
+    await loadWishes();
+  } catch (error) {
+    console.error("Submission error:", error);
+    formStatus.textContent = "Error: " + (error.message || "something went wrong. Please try again.");
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "Hang my ornament";
+  }
+});
+
+// =====================================
+// MUSIC: plays music.mp3 if present, otherwise a built-in
+// music-box carol ("We Wish You a Merry Christmas", public domain)
+// =====================================
+
+const musicButton = document.getElementById("musicButton");
+const bgm = document.getElementById("bgm");
+
+const MELODY = [
+  [62, 1],
+  [67, 1], [67, .5], [69, .5], [67, .5], [66, .5],
+  [64, 1], [64, 1], [64, 1],
+  [69, 1], [69, .5], [71, .5], [69, .5], [67, .5],
+  [66, 1], [62, 1], [62, 1],
+  [71, 1], [71, .5], [72, .5], [71, .5], [69, .5],
+  [67, 1], [64, 1], [62, .5], [62, .5],
+  [64, 1], [69, 1], [66, 1],
+  [67, 3]
+];
+const BEAT = 0.5;
+let audioCtx = null, loopTimer = null, playing = false;
+
+function playLoop() {
+  let t = audioCtx.currentTime + 0.15;
+  MELODY.forEach(([midi, beats]) => {
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const len = Math.max(beats * BEAT * 1.8, 0.6);
+    [[freq, "triangle", 0.2], [freq * 2, "sine", 0.06]].forEach(([f, type, vol]) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = f;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + len + 0.05);
+    });
+    t += beats * BEAT;
+  });
+  loopTimer = setTimeout(playLoop, (t - audioCtx.currentTime + 1.2) * 1000);
 }
-.subtitle { margin: 10px auto 0; max-width: 34ch; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: clamp(17px, 2.4vw, 22px); color: var(--muted); }
 
-/* ---------- Tree ---------- */
-.tree-stage { position: relative; width: min(360px, 86vw); aspect-ratio: 320 / 440; margin: 24px auto 6px; }
-.tree-art { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.45)); }
-.tree-art .star { transform-box: fill-box; transform-origin: center; animation: pulse 2.6s ease-in-out infinite; filter: drop-shadow(0 0 8px #ffd66b); }
-.tree-art .halo { transform-box: fill-box; transform-origin: center; animation: breathe 2.6s ease-in-out infinite; }
-.bulb { animation: twinkle 2.2s ease-in-out infinite; }
-@keyframes twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
-@keyframes pulse { 50% { transform: scale(1.08) rotate(5deg); } }
-@keyframes breathe { 50% { opacity: 0.55; transform: scale(1.12); } }
-
-.tree { position: absolute; inset: 0; }
-
-.visitor-ornament {
-  position: absolute; width: 28px; height: 28px;
-  transform: translate(-50%, -50%);
-  background: none; border: none; padding: 0; cursor: pointer;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 6px rgba(255, 230, 160, 0.55));
-  animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards, sway 4s ease-in-out infinite;
-  z-index: 4;
+function startSynth() {
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtor) return;
+  audioCtx = new AudioCtor();
+  playLoop();
 }
-.visitor-ornament svg { width: 100%; height: 100%; display: block; }
-.visitor-ornament::before { content: ""; position: absolute; left: 50%; bottom: 92%; width: 1px; height: 9px; background: rgba(242, 210, 139, 0.8); }
-.visitor-ornament:hover, .visitor-ornament:focus-visible, .visitor-ornament.active { z-index: 6; outline: none; }
-.visitor-ornament:focus-visible { filter: drop-shadow(0 0 0 #000) drop-shadow(0 0 5px var(--gold)) drop-shadow(0 0 5px var(--gold)); }
 
-.visitor-name {
-  position: absolute; left: 50%; top: 34px; transform: translateX(-50%);
-  padding: 3px 10px; border-radius: 8px;
-  background: rgba(8, 34, 25, 0.95); border: 1px solid rgba(242, 210, 139, 0.5);
-  color: var(--gold); font: 700 12px "DM Sans", sans-serif; white-space: nowrap;
-  opacity: 0; pointer-events: none; transition: opacity 0.15s;
+function stopSynth() {
+  clearTimeout(loopTimer);
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
 }
-.visitor-ornament:hover .visitor-name, .visitor-ornament:focus-visible .visitor-name, .visitor-ornament.active .visitor-name { opacity: 1; }
-@keyframes pop { from { transform: translate(-50%, -50%) scale(0); } }
-@keyframes sway { 50% { translate: 0 2px; } }
 
-/* ---------- Text, buttons, socials ---------- */
-.tree-message { color: #e6d9bb; margin: 16px 0 20px; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 20px; }
-.counter { margin-top: 20px; color: var(--muted); }
-.counter span { color: var(--gold); font-weight: 700; font-size: 18px; }
-.reveal { margin-top: 6px; color: var(--gold); font-size: 14px; }
-.status { min-height: 1.2em; margin-top: 8px; color: #ffb4a8; font-size: 14px; }
-
-.cta { background: linear-gradient(135deg, var(--gold-deep), var(--gold)); border: none; padding: 14px 34px; border-radius: 999px; color: #1d2f26; font: 700 16px "DM Sans", sans-serif; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 6px 24px rgba(201, 153, 63, 0.35); }
-.cta:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(242, 210, 139, 0.5); }
-.cta:disabled { opacity: 0.6; cursor: wait; transform: none; }
-.cta:focus-visible, .socials a:focus-visible, .music:focus-visible, .close-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-
-.socials { display: flex; gap: 14px; justify-content: center; margin-top: 26px; }
-.socials a { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--gold); border: 1px solid rgba(242, 210, 139, 0.35); background: rgba(15, 51, 41, 0.6); transition: background 0.2s, color 0.2s, transform 0.2s; }
-.socials a svg { width: 20px; height: 20px; }
-.socials a:hover { background: var(--gold); color: #1d2f26; transform: translateY(-3px); }
-
-.music { position: fixed; top: 16px; right: 16px; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(242, 210, 139, 0.5); background: rgba(15, 51, 41, 0.75); color: var(--gold); font-size: 22px; cursor: pointer; backdrop-filter: blur(6px); }
-.music.on { background: var(--gold); color: #1d2f26; animation: pulse 1.6s ease-in-out infinite; }
-
-/* ---------- Modal ---------- */
-.modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); justify-content: center; align-items: center; z-index: 10; padding: 20px; overflow-y: auto; }
-.modal-content { position: relative; width: 100%; max-width: 440px; padding: 34px 24px 26px; border-radius: 20px; background: var(--panel); border: 1px solid rgba(242, 210, 139, 0.5); text-align: left; }
-.modal-content h2 { font-family: "Cormorant Garamond", Georgia, serif; font-size: 32px; color: var(--gold); margin-bottom: 20px; text-align: center; }
-.close-button { position: absolute; right: 14px; top: 10px; background: none; border: none; color: var(--ink); font-size: 28px; cursor: pointer; padding: 0 8px; }
-input[type="text"], textarea { width: 100%; padding: 13px; margin-bottom: 14px; border: 1px solid rgba(242, 210, 139, 0.45); border-radius: 10px; background: #082219; color: var(--ink); font: 15px "DM Sans", sans-serif; }
-input[type="text"]:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
-textarea { height: 100px; resize: vertical; }
-.privacy-note { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
-.modal .cta { width: 100%; }
-
-.picker { border: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
-.picker legend { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
-.picker label { position: relative; cursor: pointer; }
-.picker input { position: absolute; opacity: 0; inset: 0; }
-.picker span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px 7px; border-radius: 12px; border: 1px solid rgba(242, 210, 139, 0.25); font-size: 11.5px; color: var(--muted); transition: background 0.15s, border-color 0.15s; }
-.picker svg { width: 28px; height: 28px; }
-.picker input:checked + span { background: rgba(242, 210, 139, 0.16); border-color: var(--gold); color: var(--gold); }
-.picker input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .bulb, .star, .halo, .visitor-ornament, .music.on, .sky { animation: none; }
+function setMusicUI(on) {
+  playing = on;
+  musicButton.classList.toggle("on", on);
+  musicButton.setAttribute("aria-pressed", on);
+  musicButton.setAttribute("aria-label", on ? "Pause music" : "Play music");
 }
+
+musicButton.addEventListener("click", async () => {
+  if (playing) { bgm.pause(); stopSynth(); setMusicUI(false); return; }
+  try { await bgm.play(); } catch (err) { startSynth(); }
+  setMusicUI(true);
+});
+
+loadWishes();
