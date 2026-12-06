@@ -1,87 +1,59 @@
-<!DOCTYPE html><html lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Christmas Wish Tree</title>
-    <link rel="stylesheet" href="style.css">
-</head><body><div class="snow"></div>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Christmas Wish Tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
 
-<main class="container">
+<canvas id="scene" aria-label="A 3D Christmas tree. Drag to rotate."></canvas>
 
-    <h1>🎄 The Christmas Wish Tree</h1>
+<header class="hero">
+  <h1>The Christmas Wish Tree</h1>
+  <p class="subtitle">Hang a wish. Your name becomes an ornament.</p>
+</header>
 
-    <p class="subtitle">
-        A little place where Christmas wishes come together.
-    </p>
+<div class="tooltip" id="tooltip"></div>
 
-    <div class="tree-container">
+<footer class="dock">
+  <p class="counter"><span id="wishCount">0</span> wishes on our tree</p>
+  <button id="addWishButton" class="cta">Add your wish</button>
+  <p class="hint">Drag to turn the tree. Tap an ornament to see a name.</p>
 
-        <div class="star">★</div>
+  <nav class="socials" aria-label="Social links">
+    <a href="https://x.com/YOUR_X_USERNAME" target="_blank" rel="noopener" aria-label="X">
+      <svg viewBox="0 0 24 24"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+    </a>
+    <a href="https://instagram.com/YOUR_INSTAGRAM_USERNAME" target="_blank" rel="noopener" aria-label="Instagram">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>
+    </a>
+    <a href="https://t.me/YOUR_TELEGRAM_USERNAME" target="_blank" rel="noopener" aria-label="Telegram">
+      <svg viewBox="0 0 24 24"><path fill="currentColor" d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+    </a>
+  </nav>
+</footer>
 
-        <div class="tree">
-            <div class="tree-layer layer-1"></div>
-            <div class="tree-layer layer-2"></div>
-            <div class="tree-layer layer-3"></div>
-        </div>
-
-        <div class="trunk"></div>
-
-    </div>
-
-    <p class="tree-message">
-        Every name holds a little Christmas magic.
-    </p>
-
-    <button id="addWishButton">✨ Add Your Wish</button>
-
-    <p class="counter">
-        <span id="wishCount">0</span> wishes on our tree
-    </p>
-
-</main>
-
-<div class="modal" id="wishModal">
-
-    <div class="modal-content">
-
-        <button class="close-button" id="closeModal">×</button>
-
-        <h2>✨ Add Your Wish</h2>
-
-        <form id="wishForm">
-
-            <input
-                type="text"
-                id="visitorName"
-                placeholder="Your name"
-                maxlength="30"
-                required
-            >
-
-            <textarea
-                id="visitorWish"
-                placeholder="Write your Christmas wish..."
-                maxlength="300"
-                required
-            ></textarea>
-
-            <p class="privacy-note">
-                🔒 Your wish will remain private until Christmas Day.
-            </p>
-
-            <button type="submit">Hang My Wish 🎄</button>
-
-        </form>
-
-    </div>
-
+<div class="modal" id="wishModal" role="dialog" aria-modal="true" aria-labelledby="wishTitle">
+  <div class="modal-content">
+    <button class="close-button" id="closeModal" aria-label="Close">×</button>
+    <h2 id="wishTitle">Add your wish</h2>
+    <form id="wishForm">
+      <input type="text" id="visitorName" placeholder="Your name" maxlength="30" required>
+      <textarea id="visitorWish" placeholder="Write your Christmas wish..." maxlength="300" required></textarea>
+      <p class="privacy-note">Your wish stays private until Christmas Day.</p>
+      <button type="submit" class="cta">Hang my wish</button>
+    </form>
+  </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script src="supabase.js"></script>
-
 <script src="script.js"></script>
-
 </body>
 </html>
