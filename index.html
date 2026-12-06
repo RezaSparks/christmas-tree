@@ -1,1 +1,83 @@
+<!DOCTYPE html><html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Christmas Wish Tree</title>
+    <link rel="stylesheet" href="style.css">
+</head><body><div class="snow"></div>
 
+<main class="container">
+
+    <h1>🎄 The Christmas Wish Tree</h1>
+
+    <p class="subtitle">
+        A little place where Christmas wishes come together.
+    </p>
+
+    <div class="tree-container">
+
+        <div class="star">★</div>
+
+        <div class="tree">
+            <div class="tree-layer layer-1"></div>
+            <div class="tree-layer layer-2"></div>
+            <div class="tree-layer layer-3"></div>
+        </div>
+
+        <div class="trunk"></div>
+
+    </div>
+
+    <p class="tree-message">
+        Every name holds a little Christmas magic.
+    </p>
+
+    <button id="addWishButton">✨ Add Your Wish</button>
+
+    <p class="counter">
+        <span id="wishCount">0</span> wishes on our tree
+    </p>
+
+</main>
+
+<div class="modal" id="wishModal">
+
+    <div class="modal-content">
+
+        <button class="close-button" id="closeModal">×</button>
+
+        <h2>✨ Add Your Wish</h2>
+
+        <form id="wishForm">
+
+            <input
+                type="text"
+                id="visitorName"
+                placeholder="Your name"
+                maxlength="30"
+                required
+            >
+
+            <textarea
+                id="visitorWish"
+                placeholder="Write your Christmas wish..."
+                maxlength="300"
+                required
+            ></textarea>
+
+            <p class="privacy-note">
+                🔒 Your wish will remain private until Christmas Day.
+            </p>
+
+            <button type="submit">Hang My Wish 🎄</button>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
