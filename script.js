@@ -1,358 +1,136 @@
-// =====================================
-// CHRISTMAS WISH TREE — 3D + Supabase
-// =====================================
-
-const addButton = document.getElementById("addWishButton");
-const modal = document.getElementById("wishModal");
-const closeButton = document.getElementById("closeModal");
-const wishForm = document.getElementById("wishForm");
-const wishCount = document.getElementById("wishCount");
-const tooltip = document.getElementById("tooltip");
-const canvas = document.getElementById("scene");
-
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// =====================================
-// 3D SCENE
-// =====================================
-
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x061a17, 0.022);
-
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-
-function resize() {
-  const w = window.innerWidth, h = window.innerHeight;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  const dist = Math.max(15, 10.4 / camera.aspect);
-  camera.position.set(0, 4.6, dist);
-  camera.lookAt(0, 3.1, 0);
-  camera.updateProjectionMatrix();
-}
-window.addEventListener("resize", resize);
-resize();
-
-// Lights
-scene.add(new THREE.AmbientLight(0x7fa8a0, 0.55));
-const sun = new THREE.DirectionalLight(0xfff0d0, 0.9);
-sun.position.set(5, 9, 7);
-scene.add(sun);
-const starLight = new THREE.PointLight(0xffd36b, 1.6, 14);
-starLight.position.set(0, 7, 0);
-scene.add(starLight);
-
-const treeGroup = new THREE.Group();
-scene.add(treeGroup);
-
-// Tree layers
-const greens = [0x136b44, 0x187a4d, 0x1d8a57, 0x229a62, 0x27aa6c];
-for (let i = 0; i < 5; i++) {
-  const r = 2.4 - i * 0.4;
-  const cone = new THREE.Mesh(
-    new THREE.ConeGeometry(r, 2.3, 48, 1),
-    new THREE.MeshStandardMaterial({ color: greens[i], roughness: 0.85, flatShading: true })
-  );
-  cone.position.y = 1.0 + i * 1.15;
-  treeGroup.add(cone);
+:root {
+  --gold: #f2d28b;
+  --gold-deep: #c9993f;
+  --ink: #e8efe9;
+  --muted: #a9bdb2;
+  --panel: #0f3329;
 }
 
-// Trunk
-const trunk = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.4, 0.5, 0.9, 16),
-  new THREE.MeshStandardMaterial({ color: 0x6b4128, roughness: 1 })
-);
-trunk.position.y = -0.3;
-treeGroup.add(trunk);
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
-// Star
-const starShape = new THREE.Shape();
-for (let i = 0; i < 10; i++) {
-  const r = i % 2 === 0 ? 0.55 : 0.24;
-  const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
-  const x = Math.cos(a) * r, y = Math.sin(a) * r;
-  i === 0 ? starShape.moveTo(x, y) : starShape.lineTo(x, y);
-}
-starShape.closePath();
-const star = new THREE.Mesh(
-  new THREE.ExtrudeGeometry(starShape, { depth: 0.16, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2 }),
-  new THREE.MeshStandardMaterial({ color: 0xffd36b, emissive: 0xffb830, emissiveIntensity: 0.9, metalness: 0.5, roughness: 0.3 })
-);
-star.position.set(0, 6.55, -0.08);
-treeGroup.add(star);
-
-// Fairy lights
-const fairy = [];
-const lightColors = [0xfff1b8, 0xffc46b, 0xff8a8a, 0x9fd8ff];
-const lightGeo = new THREE.SphereGeometry(0.06, 8, 8);
-for (let i = 0; i < 110; i++) {
-  const t = i / 110;
-  const y = 0.35 + t * 5.9;
-  const a = t * Math.PI * 2 * 9;
-  const r = 2.4 * (1 - y / 6.7) + 0.12;
-  const m = new THREE.Mesh(lightGeo, new THREE.MeshBasicMaterial({ color: lightColors[i % 4] }));
-  m.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-  m.userData.phase = Math.random() * 6.28;
-  treeGroup.add(m);
-  fairy.push(m);
+body {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #071c2b 0%, #0a3036 38%, #0b3d33 70%, #082a22 100%);
+  color: var(--ink);
+  font-family: "DM Sans", system-ui, sans-serif;
+  text-align: center;
+  overflow-x: hidden;
 }
 
-// Gifts
-[[1.9, 0.0, 1.4, 0.7, 0xc0392b], [-2.0, 0.0, 1.2, 0.6, 0x2e6fbd], [0.6, 0.0, 2.3, 0.5, 0xd4a93c], [-1.1, 0.0, -2.1, 0.65, 0x8e44ad]]
-  .forEach(([x, , z, s, c]) => {
-    const box = new THREE.Mesh(
-      new THREE.BoxGeometry(s, s * 0.85, s),
-      new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })
-    );
-    box.position.set(x, s * 0.425 - 0.7, z);
-    box.rotation.y = x;
-    const ribbon = new THREE.Mesh(
-      new THREE.BoxGeometry(s * 1.02, s * 0.88, s * 0.14),
-      new THREE.MeshStandardMaterial({ color: 0xf2d28b, roughness: 0.4, metalness: 0.4 })
-    );
-    box.add(ribbon);
-    treeGroup.add(box);
-  });
-
-// Ground
-const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(7, 64),
-  new THREE.MeshStandardMaterial({ color: 0xe3efeb, roughness: 1 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.75;
-scene.add(ground);
-
-// Snow
-const SNOW = 1400;
-const snowPos = new Float32Array(SNOW * 3);
-for (let i = 0; i < SNOW; i++) {
-  snowPos[i * 3] = (Math.random() - 0.5) * 24;
-  snowPos[i * 3 + 1] = Math.random() * 14 - 0.7;
-  snowPos[i * 3 + 2] = (Math.random() - 0.5) * 24;
+/* ---------- Night sky ---------- */
+.sky {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 14%, #fff 50%, transparent),
+    radial-gradient(1px 1px at 28% 32%, #fff 50%, transparent),
+    radial-gradient(1.5px 1.5px at 44% 9%, #fff 50%, transparent),
+    radial-gradient(1px 1px at 63% 22%, #fff 50%, transparent),
+    radial-gradient(1.5px 1.5px at 78% 12%, #fff 50%, transparent),
+    radial-gradient(1px 1px at 90% 30%, #fff 50%, transparent),
+    radial-gradient(1px 1px at 6% 44%, #fff 50%, transparent),
+    radial-gradient(1.5px 1.5px at 94% 52%, #fff 50%, transparent),
+    radial-gradient(ellipse 60% 40% at 50% 46%, rgba(242, 210, 139, 0.16), transparent 70%),
+    radial-gradient(ellipse 70% 30% at 15% 0%, rgba(90, 200, 170, 0.2), transparent 70%),
+    radial-gradient(ellipse 60% 30% at 90% 6%, rgba(140, 110, 210, 0.18), transparent 70%);
+  animation: stars 5s ease-in-out infinite alternate;
 }
-const snowGeo = new THREE.BufferGeometry();
-snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
-scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.85, depthWrite: false })));
-
-// =====================================
-// WISH ORNAMENTS
-// =====================================
-
-const wishGroup = new THREE.Group();
-treeGroup.add(wishGroup);
-
-const ornamentColors = [0xd7263d, 0xf2d28b, 0x3a86ff, 0xe8eef0, 0x9b5de5, 0xff7b00];
-const ornamentGeo = new THREE.SphereGeometry(0.2, 28, 18);
-const capGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.07, 10);
-const capMat = new THREE.MeshStandardMaterial({ color: 0xf2d28b, metalness: 0.8, roughness: 0.3 });
-const clock = new THREE.Clock();
-let shownCount = 0;
-
-function renderWishes(wishes) {
-  while (wishGroup.children.length) wishGroup.remove(wishGroup.children[0]);
-
-  const now = clock.getElapsedTime();
-
-  wishes.forEach((wish, index) => {
-    // Position depends only on index, so existing ornaments never move
-    const y = 0.8 + ((index * 0.61803) % 1) * 4.9;
-    const a = index * 2.39996;
-    const r = 2.4 * (1 - y / 6.7) + 0.32;
-
-    const color = ornamentColors[index % ornamentColors.length];
-    const ball = new THREE.Mesh(
-      ornamentGeo,
-      new THREE.MeshStandardMaterial({ color, metalness: 0.75, roughness: 0.2, emissive: color, emissiveIntensity: 0.18 })
-    );
-    const cap = new THREE.Mesh(capGeo, capMat);
-    cap.position.y = 0.22;
-
-    const g = new THREE.Group();
-    g.add(ball, cap);
-    g.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-    g.userData.name = wish.display_name;
-    g.userData.born = index >= shownCount ? now + Math.min(index - shownCount, 60) * 0.05 : -10;
-    g.scale.setScalar(g.userData.born > now ? 0.001 : 1);
-    wishGroup.add(g);
-  });
-
-  shownCount = wishes.length;
-  wishCount.textContent = wishes.length;
+@keyframes stars { to { opacity: 0.8; } }
+.moon {
+  position: absolute; top: 7%; left: 8%; width: 54px; height: 54px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffbe8, #f1e2b0 70%);
+  box-shadow: 0 0 40px 10px rgba(255, 244, 200, 0.25);
 }
+.moon::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 70% 60%, rgba(0, 0, 0, 0.1) 0 8px, transparent 9px), radial-gradient(circle at 30% 70%, rgba(0, 0, 0, 0.08) 0 6px, transparent 7px); }
 
-// =====================================
-// INTERACTION: drag to rotate, tap for names
-// =====================================
+#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.container { position: relative; z-index: 2; padding: 40px 20px 36px; }
 
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-let dragging = false, moved = 0, lastX = 0, velocity = 0, activeOrnament = null;
-
-function pick(clientX, clientY) {
-  pointer.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(wishGroup.children, true)[0];
-  if (!hit) return null;
-  let o = hit.object;
-  while (o && !o.userData.name) o = o.parent;
-  return o || null;
+h1 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(34px, 6vw, 60px);
+  line-height: 1.05;
+  background: linear-gradient(180deg, #fff4d2, var(--gold) 55%, var(--gold-deep));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+.subtitle { margin: 10px auto 0; max-width: 34ch; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: clamp(17px, 2.4vw, 22px); color: var(--muted); }
 
-function showTooltip(ornament) {
-  activeOrnament = ornament;
-  if (!ornament) { tooltip.classList.remove("show"); return; }
-  tooltip.textContent = ornament.userData.name;
-  tooltip.classList.add("show");
+/* ---------- Tree ---------- */
+.tree-stage { position: relative; width: min(360px, 86vw); aspect-ratio: 320 / 440; margin: 24px auto 6px; }
+.tree-art { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.45)); }
+.tree-art .star { transform-box: fill-box; transform-origin: center; animation: pulse 2.6s ease-in-out infinite; filter: drop-shadow(0 0 8px #ffd66b); }
+.tree-art .halo { transform-box: fill-box; transform-origin: center; animation: breathe 2.6s ease-in-out infinite; }
+.bulb { animation: twinkle 2.2s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+@keyframes pulse { 50% { transform: scale(1.08) rotate(5deg); } }
+@keyframes breathe { 50% { opacity: 0.55; transform: scale(1.12); } }
+
+.tree { position: absolute; inset: 0; }
+
+.visitor-ornament {
+  position: absolute; width: 28px; height: 28px;
+  transform: translate(-50%, -50%);
+  background: none; border: none; padding: 0; cursor: pointer;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 6px rgba(255, 230, 160, 0.55));
+  animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards, sway 4s ease-in-out infinite;
+  z-index: 4;
 }
+.visitor-ornament svg { width: 100%; height: 100%; display: block; }
+.visitor-ornament::before { content: ""; position: absolute; left: 50%; bottom: 92%; width: 1px; height: 9px; background: rgba(242, 210, 139, 0.8); }
+.visitor-ornament:hover, .visitor-ornament:focus-visible, .visitor-ornament.active { z-index: 6; outline: none; }
+.visitor-ornament:focus-visible { filter: drop-shadow(0 0 0 #000) drop-shadow(0 0 5px var(--gold)) drop-shadow(0 0 5px var(--gold)); }
 
-function placeTooltip() {
-  if (!activeOrnament) return;
-  const p = new THREE.Vector3();
-  activeOrnament.getWorldPosition(p);
-  p.project(camera);
-  tooltip.style.left = ((p.x + 1) / 2) * window.innerWidth + "px";
-  tooltip.style.top = ((1 - p.y) / 2) * window.innerHeight + "px";
+.visitor-name {
+  position: absolute; left: 50%; top: 34px; transform: translateX(-50%);
+  padding: 3px 10px; border-radius: 8px;
+  background: rgba(8, 34, 25, 0.95); border: 1px solid rgba(242, 210, 139, 0.5);
+  color: var(--gold); font: 700 12px "DM Sans", sans-serif; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.15s;
 }
+.visitor-ornament:hover .visitor-name, .visitor-ornament:focus-visible .visitor-name, .visitor-ornament.active .visitor-name { opacity: 1; }
+@keyframes pop { from { transform: translate(-50%, -50%) scale(0); } }
+@keyframes sway { 50% { translate: 0 2px; } }
 
-canvas.addEventListener("pointerdown", e => {
-  dragging = true; moved = 0; lastX = e.clientX; velocity = 0;
-  canvas.setPointerCapture(e.pointerId);
-});
+/* ---------- Text, buttons, socials ---------- */
+.tree-message { color: #e6d9bb; margin: 16px 0 20px; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 20px; }
+.counter { margin-top: 20px; color: var(--muted); }
+.counter span { color: var(--gold); font-weight: 700; font-size: 18px; }
+.reveal { margin-top: 6px; color: var(--gold); font-size: 14px; }
+.status { min-height: 1.2em; margin-top: 8px; color: #ffb4a8; font-size: 14px; }
 
-canvas.addEventListener("pointermove", e => {
-  if (dragging) {
-    const dx = e.clientX - lastX;
-    lastX = e.clientX;
-    moved += Math.abs(dx);
-    velocity = dx * 0.008;
-    treeGroup.rotation.y += velocity;
-    if (moved > 5) showTooltip(null);
-  } else if (e.pointerType === "mouse") {
-    const o = pick(e.clientX, e.clientY);
-    showTooltip(o);
-    canvas.style.cursor = o ? "pointer" : "grab";
-  }
-});
+.cta { background: linear-gradient(135deg, var(--gold-deep), var(--gold)); border: none; padding: 14px 34px; border-radius: 999px; color: #1d2f26; font: 700 16px "DM Sans", sans-serif; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 6px 24px rgba(201, 153, 63, 0.35); }
+.cta:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(242, 210, 139, 0.5); }
+.cta:disabled { opacity: 0.6; cursor: wait; transform: none; }
+.cta:focus-visible, .socials a:focus-visible, .music:focus-visible, .close-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
-canvas.addEventListener("pointerup", e => {
-  dragging = false;
-  if (moved < 6) showTooltip(pick(e.clientX, e.clientY));
-});
+.socials { display: flex; gap: 14px; justify-content: center; margin-top: 26px; }
+.socials a { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--gold); border: 1px solid rgba(242, 210, 139, 0.35); background: rgba(15, 51, 41, 0.6); transition: background 0.2s, color 0.2s, transform 0.2s; }
+.socials a svg { width: 20px; height: 20px; }
+.socials a:hover { background: var(--gold); color: #1d2f26; transform: translateY(-3px); }
 
-// =====================================
-// ANIMATION LOOP
-// =====================================
+.music { position: fixed; top: 16px; right: 16px; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(242, 210, 139, 0.5); background: rgba(15, 51, 41, 0.75); color: var(--gold); font-size: 22px; cursor: pointer; backdrop-filter: blur(6px); }
+.music.on { background: var(--gold); color: #1d2f26; animation: pulse 1.6s ease-in-out infinite; }
 
-function animate() {
-  requestAnimationFrame(animate);
-  const t = clock.getElapsedTime();
+/* ---------- Modal ---------- */
+.modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); justify-content: center; align-items: center; z-index: 10; padding: 20px; overflow-y: auto; }
+.modal-content { position: relative; width: 100%; max-width: 440px; padding: 34px 24px 26px; border-radius: 20px; background: var(--panel); border: 1px solid rgba(242, 210, 139, 0.5); text-align: left; }
+.modal-content h2 { font-family: "Cormorant Garamond", Georgia, serif; font-size: 32px; color: var(--gold); margin-bottom: 20px; text-align: center; }
+.close-button { position: absolute; right: 14px; top: 10px; background: none; border: none; color: var(--ink); font-size: 28px; cursor: pointer; padding: 0 8px; }
+input[type="text"], textarea { width: 100%; padding: 13px; margin-bottom: 14px; border: 1px solid rgba(242, 210, 139, 0.45); border-radius: 10px; background: #082219; color: var(--ink); font: 15px "DM Sans", sans-serif; }
+input[type="text"]:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+textarea { height: 100px; resize: vertical; }
+.privacy-note { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+.modal .cta { width: 100%; }
 
-  if (!dragging) {
-    velocity *= 0.95;
-    treeGroup.rotation.y += velocity + (reduceMotion ? 0 : 0.0025);
-  }
+.picker { border: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+.picker legend { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.picker label { position: relative; cursor: pointer; }
+.picker input { position: absolute; opacity: 0; inset: 0; }
+.picker span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px 7px; border-radius: 12px; border: 1px solid rgba(242, 210, 139, 0.25); font-size: 11.5px; color: var(--muted); transition: background 0.15s, border-color 0.15s; }
+.picker svg { width: 28px; height: 28px; }
+.picker input:checked + span { background: rgba(242, 210, 139, 0.16); border-color: var(--gold); color: var(--gold); }
+.picker input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-  star.rotation.y = t * 0.8;
-  starLight.intensity = 1.5 + Math.sin(t * 2) * 0.35;
-
-  fairy.forEach(m => {
-    m.scale.setScalar(0.75 + 0.55 * Math.max(0, Math.sin(t * 2.2 + m.userData.phase)));
-  });
-
-  wishGroup.children.forEach(g => {
-    const k = t - g.userData.born;
-    if (k < 0) return;
-    if (k < 0.7) {
-      const c1 = 1.70158, c3 = c1 + 1, x = k / 0.7;
-      g.scale.setScalar(Math.max(0.001, 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2)));
-    } else if (g.scale.x !== 1) {
-      g.scale.setScalar(1);
-    }
-    g.rotation.z = Math.sin(t * 1.4 + g.position.y * 3) * 0.05;
-  });
-
-  if (!reduceMotion) {
-    const p = snowGeo.attributes.position.array;
-    for (let i = 0; i < SNOW; i++) {
-      p[i * 3 + 1] -= 0.012 + (i % 5) * 0.003;
-      p[i * 3] += Math.sin(t + i) * 0.002;
-      if (p[i * 3 + 1] < -0.7) p[i * 3 + 1] = 13.3;
-    }
-    snowGeo.attributes.position.needsUpdate = true;
-  }
-
-  placeTooltip();
-  renderer.render(scene, camera);
+@media (prefers-reduced-motion: reduce) {
+  .bulb, .star, .halo, .visitor-ornament, .music.on, .sky { animation: none; }
 }
-animate();
-
-// =====================================
-// LOAD WISHES FROM SUPABASE
-// =====================================
-
-async function loadWishes() {
-  const { data, error } = await supabaseClient
-    .from("tree_names")
-    .select("id, display_name, ornament, created_at")
-    .order("created_at", { ascending: true });
-
-  if (error) {
-    console.error("Loading error:", error);
-    return;
-  }
-  renderWishes(data);
-}
-
-// =====================================
-// OPEN AND CLOSE FORM
-// =====================================
-
-addButton.addEventListener("click", () => { modal.style.display = "flex"; });
-closeButton.addEventListener("click", () => { modal.style.display = "none"; });
-modal.addEventListener("click", e => { if (e.target === modal) modal.style.display = "none"; });
-document.addEventListener("keydown", e => { if (e.key === "Escape") modal.style.display = "none"; });
-
-// =====================================
-// SUBMIT A CHRISTMAS WISH
-// =====================================
-
-wishForm.addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const name = document.getElementById("visitorName").value.trim();
-  const message = document.getElementById("visitorWish").value.trim();
-
-  if (!name || !message) {
-    alert("Please complete both fields!");
-    return;
-  }
-
-  const submitButton = wishForm.querySelector('button[type="submit"]');
-  submitButton.disabled = true;
-  submitButton.textContent = "Hanging your wish...";
-
-  try {
-    const { error } = await supabaseClient.rpc("submit_wish", {
-      p_name: name,
-      p_ornament: "star",
-      p_message: message
-    });
-    if (error) throw error;
-
-    wishForm.reset();
-    modal.style.display = "none";
-    await loadWishes();
-  } catch (error) {
-    console.error("Submission error:", error);
-    alert("Error: " + (error.message || JSON.stringify(error)));
-  } finally {
-    submitButton.disabled = false;
-    submitButton.textContent = "Hang my wish";
-  }
-});
-
-loadWishes();
