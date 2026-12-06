@@ -6,24 +6,71 @@
 <title>The Christmas Wish Tree</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,700;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<canvas id="scene" aria-label="A 3D Christmas tree. Drag to rotate."></canvas>
+<!-- Ornament icons (reused in the tree and in the picker) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="o-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#ffd66b" stroke="#fff2c2" stroke-width=".8" stroke-linejoin="round"/></symbol>
+  <symbol id="o-bell" viewBox="0 0 24 24"><path d="M12 3a1.5 1.5 0 011.5 1.5v.6c2.7.7 4.5 3.1 4.5 6V15l2 3H4l2-3v-4c0-2.9 1.8-5.3 4.5-6v-.6A1.5 1.5 0 0112 3z" fill="#f2c14e" stroke="#fff2c2" stroke-width=".8"/><circle cx="12" cy="20.2" r="1.8" fill="#c9993f"/></symbol>
+  <symbol id="o-snowflake" viewBox="0 0 24 24"><g stroke="#dff3ff" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.6L12 6l2.5-2.4M9.5 20.4L12 18l2.5 2.4" stroke-width="1.3"/></g></symbol>
+  <symbol id="o-gift" viewBox="0 0 24 24"><rect x="3.5" y="10" width="17" height="11" rx="1.5" fill="#e63946"/><rect x="3" y="7.5" width="18" height="4" rx="1" fill="#ff5a68"/><rect x="10.5" y="7.5" width="3" height="13.5" fill="#f2d28b"/><path d="M12 7.5C9 7.5 7.5 4 10 4s2 2.6 2 3.5zM12 7.5c3 0 4.5-3.5 2-3.5s-2 2.6-2 3.5z" fill="none" stroke="#f2d28b" stroke-width="1.6"/></symbol>
+  <symbol id="o-candy" viewBox="0 0 24 24"><path d="M15.5 22V9a3.5 3.5 0 10-7 0" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round"/><path d="M15.5 22V9a3.5 3.5 0 10-7 0" fill="none" stroke="#e63946" stroke-width="3.8" stroke-linecap="round" stroke-dasharray="2.5 2.5"/></symbol>
+</svg>
 
-<header class="hero">
+<div class="sky" aria-hidden="true"><div class="moon"></div></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+<button id="musicButton" class="music" aria-label="Play music" aria-pressed="false">♪</button>
+
+<main class="container">
   <h1>The Christmas Wish Tree</h1>
-  <p class="subtitle">Hang a wish. Your name becomes an ornament.</p>
-</header>
+  <p class="subtitle">Hang an ornament. Keep your wish a secret until Christmas.</p>
 
-<div class="tooltip" id="tooltip"></div>
+  <div class="tree-stage">
+    <svg class="tree-art" viewBox="0 0 320 440" role="img" aria-label="A decorated Christmas tree">
+      <defs>
+        <linearGradient id="t0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3bbf84"/><stop offset="1" stop-color="#1b8559"/></linearGradient>
+        <linearGradient id="t1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fae74"/><stop offset="1" stop-color="#157049"/></linearGradient>
+        <linearGradient id="t2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27a06a"/><stop offset="1" stop-color="#0f5f3d"/></linearGradient>
+        <linearGradient id="t3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f9161"/><stop offset="1" stop-color="#0a4c32"/></linearGradient>
+        <linearGradient id="trunkG" x1="0" x2="1"><stop offset="0" stop-color="#5a3520"/><stop offset="1" stop-color="#8f5e3b"/></linearGradient>
+        <radialGradient id="halo"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="4"/></filter>
+      </defs>
 
-<footer class="dock">
+      <ellipse cx="160" cy="408" rx="152" ry="22" fill="#f1f8f6"/>
+      <ellipse cx="160" cy="414" rx="150" ry="14" fill="#9fc5bb" opacity=".3" filter="url(#soft)"/>
+      <rect x="141" y="344" width="38" height="58" rx="4" fill="url(#trunkG)"/>
+
+      <g id="layers"></g>
+      <g id="garlands" fill="none" stroke="#f2d28b" stroke-width="2" stroke-linecap="round" opacity=".85"></g>
+      <g id="lights"></g>
+
+      <!-- gifts -->
+      <g>
+        <rect x="64" y="378" width="34" height="26" rx="3" fill="#c0392b"/><rect x="78" y="378" width="6" height="26" fill="#f2d28b"/>
+        <rect x="92" y="388" width="26" height="18" rx="3" fill="#2e6fbd"/><rect x="102" y="388" width="5" height="18" fill="#f2d28b"/>
+        <rect x="214" y="382" width="30" height="22" rx="3" fill="#8e44ad"/><rect x="226" y="382" width="5" height="22" fill="#f2d28b"/>
+        <rect x="240" y="372" width="28" height="32" rx="3" fill="#d4a93c"/><rect x="252" y="372" width="5" height="32" fill="#c0392b"/>
+      </g>
+
+      <circle class="halo" cx="160" cy="34" r="56" fill="url(#halo)"/>
+      <g class="star">
+        <path d="M160 0v68M126 34h68M136 10l48 48M184 10l-48 48" stroke="#fff2c2" stroke-width=".8" opacity=".6"/>
+        <polygon points="160,12 166.5,28 184,29 170.5,40 175,57 160,47.5 145,57 149.5,40 136,29 153.5,28" fill="#ffd66b" stroke="#fff2c2" stroke-width="1.4" stroke-linejoin="round"/>
+      </g>
+    </svg>
+
+    <div class="tree" id="ornaments"></div>
+  </div>
+
+  <p class="tree-message">Every ornament is someone's secret wish.</p>
+  <button id="addWishButton" class="cta">Hang your ornament</button>
   <p class="counter"><span id="wishCount">0</span> wishes on our tree</p>
-  <button id="addWishButton" class="cta">Add your wish</button>
-  <p class="hint">Drag to turn the tree. Tap an ornament to see a name.</p>
+  <p class="reveal" id="revealNote"></p>
+  <p class="status" id="status" role="status"></p>
 
   <nav class="socials" aria-label="Social links">
     <a href="https://x.com/YOUR_X_USERNAME" target="_blank" rel="noopener" aria-label="X">
@@ -36,23 +83,37 @@
       <svg viewBox="0 0 24 24"><path fill="currentColor" d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
     </a>
   </nav>
-</footer>
+</main>
 
 <div class="modal" id="wishModal" role="dialog" aria-modal="true" aria-labelledby="wishTitle">
   <div class="modal-content">
     <button class="close-button" id="closeModal" aria-label="Close">×</button>
-    <h2 id="wishTitle">Add your wish</h2>
+    <h2 id="wishTitle">Hang your ornament</h2>
     <form id="wishForm">
       <input type="text" id="visitorName" placeholder="Your name" maxlength="30" required>
+
+      <fieldset class="picker">
+        <legend>Choose your ornament</legend>
+        <label><input type="radio" name="ornament" value="star" checked><span><svg><use href="#o-star"/></svg>Star</span></label>
+        <label><input type="radio" name="ornament" value="bell"><span><svg><use href="#o-bell"/></svg>Bell</span></label>
+        <label><input type="radio" name="ornament" value="snowflake"><span><svg><use href="#o-snowflake"/></svg>Snow</span></label>
+        <label><input type="radio" name="ornament" value="gift"><span><svg><use href="#o-gift"/></svg>Gift</span></label>
+        <label><input type="radio" name="ornament" value="candy"><span><svg><use href="#o-candy"/></svg>Candy</span></label>
+      </fieldset>
+
       <textarea id="visitorWish" placeholder="Write your Christmas wish..." maxlength="300" required></textarea>
-      <p class="privacy-note">Your wish stays private until Christmas Day.</p>
-      <button type="submit" class="cta">Hang my wish</button>
+      <p class="privacy-note">Only your name and ornament are public. Your wish stays hidden until 25 December.</p>
+      <p class="status" id="formStatus" role="alert"></p>
+      <button type="submit" class="cta">Hang my ornament</button>
     </form>
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Optional: add your own royalty-free song named music.mp3 next to this file -->
+<audio id="bgm" src="music.mp3" loop preload="none"></audio>
+
+<!-- Supabase is hosted in your own repo so it still loads when a CDN is blocked on mobile networks -->
+<script src="vendor/supabase.min.js"></script>
 <script src="supabase.js"></script>
 <script src="script.js"></script>
 </body>
