@@ -217,3 +217,27 @@ to {
 text-shadow: 0 0 30px #ffcf52, 0 0 50px #ffdf75;
 }
 }
+
+.visitor-ornament {
+    position: absolute;
+    transform: translateX(-50%);
+    font-size: 23px;
+    z-index: 4;
+    filter: drop-shadow(0 0 7px gold);
+}
+
+.visitor-name {
+    position: absolute;
+    transform: translateX(-50%);
+    color: #ffe39b;
+    font-size: 10px;
+    font-weight: bold;
+    white-space: nowrap;
+    text-shadow: 0 0 8px gold;
+    z-index: 5;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
