@@ -13,6 +13,9 @@
 
 <!-- Ornament icons (reused in the tree and in the picker) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="o-ball_red" viewBox="0 0 24 24"><rect x="10" y="2.5" width="4" height="3.2" rx=".8" fill="#f2d28b"/><circle cx="12" cy="14" r="8" fill="#e63946"/><circle cx="12" cy="14" r="8" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="1.4"/><ellipse cx="9" cy="11" rx="2.6" ry="1.6" fill="#fff" opacity=".6" transform="rotate(-30 9 11)"/></symbol>
+  <symbol id="o-ball_blue" viewBox="0 0 24 24"><rect x="10" y="2.5" width="4" height="3.2" rx=".8" fill="#f2d28b"/><circle cx="12" cy="14" r="8" fill="#3a86ff"/><circle cx="12" cy="14" r="8" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="1.4"/><ellipse cx="9" cy="11" rx="2.6" ry="1.6" fill="#fff" opacity=".6" transform="rotate(-30 9 11)"/></symbol>
+  <symbol id="o-ball_gold" viewBox="0 0 24 24"><rect x="10" y="2.5" width="4" height="3.2" rx=".8" fill="#e8eef0"/><circle cx="12" cy="14" r="8" fill="#f2c14e"/><circle cx="12" cy="14" r="8" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="1.4"/><ellipse cx="9" cy="11" rx="2.6" ry="1.6" fill="#fff" opacity=".65" transform="rotate(-30 9 11)"/></symbol>
   <symbol id="o-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#ffd66b" stroke="#fff2c2" stroke-width=".8" stroke-linejoin="round"/></symbol>
   <symbol id="o-bell" viewBox="0 0 24 24"><path d="M12 3a1.5 1.5 0 011.5 1.5v.6c2.7.7 4.5 3.1 4.5 6V15l2 3H4l2-3v-4c0-2.9 1.8-5.3 4.5-6v-.6A1.5 1.5 0 0112 3z" fill="#f2c14e" stroke="#fff2c2" stroke-width=".8"/><circle cx="12" cy="20.2" r="1.8" fill="#c9993f"/></symbol>
   <symbol id="o-snowflake" viewBox="0 0 24 24"><g stroke="#dff3ff" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.6L12 6l2.5-2.4M9.5 20.4L12 18l2.5 2.4" stroke-width="1.3"/></g></symbol>
@@ -94,11 +97,14 @@
 
       <fieldset class="picker">
         <legend>Choose your ornament</legend>
-        <label><input type="radio" name="ornament" value="star" checked><span><svg><use href="#o-star"/></svg>Star</span></label>
+        <label><input type="radio" name="ornament" value="ball_red" checked><span><svg><use href="#o-ball_red"/></svg>Red ball</span></label>
+        <label><input type="radio" name="ornament" value="ball_blue"><span><svg><use href="#o-ball_blue"/></svg>Blue ball</span></label>
+        <label><input type="radio" name="ornament" value="ball_gold"><span><svg><use href="#o-ball_gold"/></svg>Gold ball</span></label>
+        <label><input type="radio" name="ornament" value="star"><span><svg><use href="#o-star"/></svg>Star</span></label>
         <label><input type="radio" name="ornament" value="bell"><span><svg><use href="#o-bell"/></svg>Bell</span></label>
-        <label><input type="radio" name="ornament" value="snowflake"><span><svg><use href="#o-snowflake"/></svg>Snow</span></label>
+        <label><input type="radio" name="ornament" value="snowflake"><span><svg><use href="#o-snowflake"/></svg>Snowflake</span></label>
         <label><input type="radio" name="ornament" value="gift"><span><svg><use href="#o-gift"/></svg>Gift</span></label>
-        <label><input type="radio" name="ornament" value="candy"><span><svg><use href="#o-candy"/></svg>Candy</span></label>
+        <label><input type="radio" name="ornament" value="candy"><span><svg><use href="#o-candy"/></svg>Candy cane</span></label>
       </fieldset>
 
       <textarea id="visitorWish" placeholder="Write your Christmas wish..." maxlength="300" required></textarea>
