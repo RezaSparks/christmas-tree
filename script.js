@@ -13,7 +13,7 @@ const formStatus = document.getElementById("formStatus");
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SVG_NS = "http://www.w3.org/2000/svg";
-const ORNAMENTS = ["star", "bell", "snowflake", "gift", "candy"];
+const ORNAMENTS = ["ball_red", "ball_blue", "ball_gold", "star", "bell", "snowflake", "gift", "candy"];
 
 // Wishes become readable on this date (the database enforces it; this is only the on-page note)
 const REVEAL_DATE = new Date("2026-12-25T00:00:00+03:30");
@@ -227,6 +227,25 @@ closeButton.addEventListener("click", () => { modal.style.display = "none"; });
 modal.addEventListener("click", e => { if (e.target === modal) modal.style.display = "none"; });
 document.addEventListener("keydown", e => { if (e.key === "Escape") modal.style.display = "none"; });
 
+// Gives each visitor a hidden anonymous ID so the database can allow one wish per browser
+async function ensureSession(client) {
+  try {
+    const { data } = await client.auth.getSession();
+    if (!data.session) await client.auth.signInAnonymously();
+  } catch (e) {
+    console.warn("Anonymous sign-in unavailable:", e);
+  }
+}
+
+function friendlyError(error) {
+  const text = ((error && (error.message || "")) + " " + (error && error.code || "")).toLowerCase();
+  if (text.includes("name_taken") || text.includes("23505")) return "That name is already on the tree. Please choose a different name.";
+  if (text.includes("already_wished")) return "You have already hung your ornament. Each person can make one wish.";
+  if (text.includes("name_length")) return "Your name must be 1 to 30 characters.";
+  if (text.includes("wish_length")) return "Your wish must be 1 to 300 characters.";
+  return "Something went wrong. Please try again.";
+}
+
 // =====================================
 // SUBMIT A WISH
 // =====================================
@@ -237,7 +256,7 @@ wishForm.addEventListener("submit", async event => {
   const name = document.getElementById("visitorName").value.trim();
   const message = document.getElementById("visitorWish").value.trim();
   const picked = wishForm.querySelector('input[name="ornament"]:checked');
-  const ornament = picked && ORNAMENTS.includes(picked.value) ? picked.value : "star";
+  const ornament = picked && ORNAMENTS.includes(picked.value) ? picked.value : "ball_red";
 
   if (!name || !message) {
     formStatus.textContent = "Please complete both fields.";
@@ -256,6 +275,7 @@ wishForm.addEventListener("submit", async event => {
   formStatus.textContent = "";
 
   try {
+    await ensureSession(client);
     const { error } = await client.rpc("submit_wish", {
       p_name: name,
       p_ornament: ornament,
@@ -268,7 +288,7 @@ wishForm.addEventListener("submit", async event => {
     await loadWishes();
   } catch (error) {
     console.error("Submission error:", error);
-    formStatus.textContent = "Error: " + (error.message || "something went wrong. Please try again.");
+    formStatus.textContent = friendlyError(error);
   } finally {
     submitButton.disabled = false;
     submitButton.textContent = "Hang my ornament";
