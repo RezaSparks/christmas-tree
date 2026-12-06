@@ -1,1 +1,219 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  }
 
+body {
+min-height: 100vh;
+background: radial-gradient(circle at center, #183d35, #071b19 75%);
+color: white;
+font-family: Georgia, serif;
+text-align: center;
+overflow-x: hidden;
+}
+
+.container {
+padding: 45px 20px;
+position: relative;
+z-index: 2;
+}
+
+h1 {
+font-size: clamp(30px, 5vw, 48px);
+color: #f7d98b;
+margin-bottom: 15px;
+}
+
+.subtitle {
+color: #d3e2d9;
+font-size: 17px;
+}
+
+.tree-container {
+margin: 50px auto 20px;
+position: relative;
+width: 280px;
+height: 370px;
+}
+
+.star {
+color: #ffdf75;
+font-size: 55px;
+position: absolute;
+top: 0;
+left: 50%;
+transform: translateX(-50%);
+text-shadow: 0 0 20px #ffcf52;
+z-index: 5;
+animation: glow 2s infinite alternate;
+}
+
+.tree {
+position: absolute;
+width: 100%;
+height: 300px;
+top: 50px;
+}
+
+.tree-layer {
+position: absolute;
+left: 50%;
+transform: translateX(-50%);
+width: 0;
+height: 0;
+border-left: solid transparent;
+border-right: solid transparent;
+border-bottom: solid #16734a;
+filter: drop-shadow(0 0 10px #0e593b);
+}
+
+.layer-1 {
+top: 0;
+border-left-width: 70px;
+border-right-width: 70px;
+border-bottom-width: 110px;
+}
+
+.layer-2 {
+top: 65px;
+border-left-width: 105px;
+border-right-width: 105px;
+border-bottom-width: 145px;
+}
+
+.layer-3 {
+top: 145px;
+border-left-width: 140px;
+border-right-width: 140px;
+border-bottom-width: 155px;
+}
+
+.trunk {
+position: absolute;
+width: 48px;
+height: 65px;
+background: #75472c;
+left: 50%;
+bottom: 0;
+transform: translateX(-50%);
+}
+
+.tree-message {
+color: #e6d9bb;
+margin: 20px 0 25px;
+font-style: italic;
+}
+
+button {
+background: linear-gradient(135deg, #d6ad53, #f3d98c);
+border: none;
+padding: 15px 32px;
+border-radius: 30px;
+color: #263b2e;
+font-size: 17px;
+font-weight: bold;
+cursor: pointer;
+transition: 0.3s;
+}
+
+button:hover {
+transform: scale(1.05);
+box-shadow: 0 0 20px #e9c66e;
+}
+
+.counter {
+margin-top: 25px;
+color: #d6e5db;
+}
+
+.modal {
+display: none;
+position: fixed;
+inset: 0;
+background: rgba(0, 0, 0, 0.75);
+justify-content: center;
+align-items: center;
+z-index: 10;
+padding: 20px;
+}
+
+.modal-content {
+background: #123b30;
+border: 1px solid #d6ad53;
+padding: 35px 25px;
+border-radius: 18px;
+width: 100%;
+max-width: 420px;
+position: relative;
+}
+
+.modal-content h2 {
+color: #f7d98b;
+margin-bottom: 25px;
+}
+
+.close-button {
+position: absolute;
+right: 15px;
+top: 12px;
+background: none;
+color: white;
+font-size: 25px;
+padding: 0 8px;
+}
+
+input, textarea {
+width: 100%;
+padding: 13px;
+margin-bottom: 15px;
+border: 1px solid #d6ad53;
+border-radius: 8px;
+background: #09271f;
+color: white;
+font-size: 15px;
+font-family: Arial, sans-serif;
+}
+
+textarea {
+height: 110px;
+resize: vertical;
+}
+
+.privacy-note {
+font-size: 13px;
+color: #c8d8ce;
+margin-bottom: 20px;
+}
+
+.snow {
+position: fixed;
+inset: 0;
+pointer-events: none;
+z-index: 1;
+background-image:
+radial-gradient(3px 3px at 20px 30px, white 50%, transparent),
+radial-gradient(2px 2px at 80px 120px, white 50%, transparent),
+radial-gradient(3px 3px at 150px 70px, white 50%, transparent),
+radial-gradient(2px 2px at 220px 180px, white 50%, transparent);
+background-size: 250px 250px;
+animation: snowfall 8s linear infinite;
+}
+
+@keyframes snowfall {
+from {
+background-position: 0 0;
+}
+to {
+background-position: 0 250px;
+}
+}
+
+@keyframes glow {
+from {
+text-shadow: 0 0 10px #ffcf52;
+}
+to {
+text-shadow: 0 0 30px #ffcf52, 0 0 50px #ffdf75;
+}
+}
