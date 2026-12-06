@@ -237,13 +237,26 @@ async function ensureSession(client) {
   }
 }
 
+// While you are testing, failures also show a short technical code. Set to false when everything works.
+const SHOW_ERROR_DETAILS = true;
+
 function friendlyError(error) {
-  const text = ((error && (error.message || "")) + " " + (error && error.code || "")).toLowerCase();
-  if (text.includes("name_taken") || text.includes("23505")) return "That name is already on the tree. Please choose a different name.";
+  const code = (error && error.code) || "";
+  const raw = (error && (error.message || String(error))) || "";
+  const text = (raw + " " + code).toLowerCase();
+
+  if (text.includes("name_taken") || text.includes("tree_names_name_unique")) return "That name is already on the tree. Please choose a different name.";
   if (text.includes("already_wished")) return "You have already hung your ornament. Each person can make one wish.";
   if (text.includes("name_length")) return "Your name must be 1 to 30 characters.";
   if (text.includes("wish_length")) return "Your wish must be 1 to 300 characters.";
-  return "Something went wrong. Please try again.";
+  if (text.includes("failed to fetch") || text.includes("networkerror") || text.includes("load failed")) return "Connection problem. Check your internet and try again.";
+  if (code === "23514" || text.includes("ornament")) return "That ornament isn't available right now. Please choose another one." + detail(code, raw);
+  if (code === "42501" || text.includes("permission denied") || text.includes("row-level security")) return "The wish tree is being updated. Please try again in a minute." + detail(code, raw);
+  return "Something went wrong. Please try again." + detail(code, raw);
+}
+
+function detail(code, raw) {
+  return SHOW_ERROR_DETAILS ? " [" + (code || "no code") + ": " + raw.slice(0, 140) + "]" : "";
 }
 
 // =====================================
