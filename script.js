@@ -157,7 +157,10 @@ wishForm.addEventListener("submit", async event => {
 
         console.error("Submission error:", error);
 
-        alert("Something went wrong. Please try again!");
+            alert(
+        "Error: " +
+        (error.message || JSON.stringify(error))
+    );
 
     } finally {
 
