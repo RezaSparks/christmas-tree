@@ -83,26 +83,9 @@ function buildTree() {
     }
   });
 
-  // A handful of tiny, warm lights sit at the edges; no garlands or fixed baubles.
-  const lights = [[145,83],[183,112],[108,157],[215,184],[83,231],[237,258],[61,303],[259,315],[130,333],[196,326]];
-  lights.forEach(([x,y], i) => {
-    svgEl("circle", { cx:x, cy:y, r:7, fill:"#f5cb78", opacity:".08", class:"tree-bulb-halo" }, root);
-    svgEl("circle", { cx:x, cy:y, r:2.1, fill:i%3===0 ? "#fff0c4" : "#f2c778", class:"tree-bulb" }, root);
-  });
+  // Keep the tree completely undecorated: visitors' ornaments are the only decorations.
+  // No fixed lights, topper, garlands, baubles, or gift boxes are drawn.
 
-  // Small glowing topper, with no other permanent ornaments on the tree.
-  svgEl("circle", { cx:160, cy:27, r:34, fill:"#f3d17f", opacity:".08" }, root);
-  const topper = svgEl("g", { class:"tree-topper" }, root);
-  svgEl("path", { d:"M160 7l5.2 12.4 13.3 1-10 8.7 3 12.9-11.5-6.9-11.5 6.9 3-12.9-10-8.7 13.3-1z", fill:"#f4cf79", stroke:"#fff4d5", "stroke-width":"1.4", "stroke-linejoin":"round" }, topper);
-  svgEl("circle", { cx:160, cy:27, r:2.2, fill:"#fffdf2" }, topper);
-
-  const gifts = svgEl("g", {}, root);
-  [[43,378,35,25,"#91433b"],[84,386,29,19,"#58746b"],[207,382,35,23,"#a27b42"],[245,371,27,33,"#7c4540"]].forEach(([x,y,w,h,c]) => {
-    svgEl("rect", { x, y, width:w, height:h, rx:3, fill:c, stroke:"#e6c98c", "stroke-opacity":".45" }, gifts);
-    svgEl("rect", { x:x+w*.43, y, width:w*.14, height:h, fill:"#d8bd7b" }, gifts);
-    svgEl("rect", { x:x-2, y:y+3, width:w+4, height:5, rx:2, fill:"#d8bd7b" }, gifts);
-    svgEl("path", { d:`M${x+w/2} ${y+3}c-13-12-17 1 0 0c13-12 17 1 0 0`, fill:"none", stroke:"#f2dfb6", "stroke-width":"2" }, gifts);
-  });
 }
 
 buildTree();
@@ -112,22 +95,7 @@ buildTree();
 // =====================================
 
 (function buildScene() {
-  const sky = document.querySelector(".sky");
-  for (let i = 0; i < 80; i++) {
-    const dot = document.createElement("i");
-    const size = 1 + Math.random() * 2.2;
-    dot.className = "dot";
-    dot.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 60}%;width:${size}px;height:${size}px;animation-delay:-${(Math.random() * 4).toFixed(2)}s`;
-    sky.appendChild(dot);
-  }
-  const bokehColors = ["255,214,120", "255,150,150", "150,220,255", "255,255,255"];
-  for (let i = 0; i < 14; i++) {
-    const b = document.createElement("i");
-    const size = 24 + Math.random() * 60;
-    b.className = "bokeh";
-    b.style.cssText = `left:${Math.random() * 100}%;top:${10 + Math.random() * 75}%;width:${size}px;height:${size}px;background:rgba(${bokehColors[i % 4]},${(0.05 + Math.random() * 0.08).toFixed(2)});animation-duration:${10 + Math.random() * 10}s;animation-delay:-${(Math.random() * 10).toFixed(1)}s`;
-    sky.appendChild(b);
-  }
+  // Keep the background calm and uncluttered; no decorative star lights or bokeh.
 
   const forest = document.getElementById("forest");
   const pines = (y0, minH, maxH, fill, opacity, step) => {
