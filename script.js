@@ -36,56 +36,112 @@ function svgEl(name, attrs, parent) {
 }
 
 (function buildTree() {
+  const svg = document.querySelector(".tree-art");
+  const defs = svg.querySelector("defs");
   const layers = document.getElementById("layers");
   const garlands = document.getElementById("garlands");
   const lights = document.getElementById("lights");
   const cx = 160, n = 6;
-  const tiers = [[46, 140, 62], [92, 205, 88], [142, 272, 114], [196, 340, 140]]; // apex, base, half-width
+  const tiers = [[46, 132, 54], [90, 184, 82], [130, 236, 106], [172, 292, 128], [214, 340, 142]]; // apex, base, half-width
+  const shades = [["#56d8a0", "#22a06c"], ["#41c58c", "#1a8858"], ["#32b27c", "#127349"], ["#289f6b", "#0e6040"], ["#1f8c5c", "#0a4d33"]];
 
-  // Scalloped bottom edge from right to left; "half" stops at the centre line
+  shades.forEach(([top, bottom], i) => {
+    const g = svgEl("linearGradient", { id: "tg" + i, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    svgEl("stop", { offset: 0, "stop-color": top }, g);
+    svgEl("stop", { offset: 1, "stop-color": bottom }, g);
+  });
+  const sg = svgEl("linearGradient", { id: "starG", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+  svgEl("stop", { offset: 0, "stop-color": "#fff6c8" }, sg);
+  svgEl("stop", { offset: 1, "stop-color": "#ffc23a" }, sg);
+  svg.querySelector(".star polygon").setAttribute("fill", "url(#starG)");
+
+  // Drooping, pointed boughs along the bottom edge, drawn right to left
   const edge = (hw, base, count) => {
     let d = "";
     for (let k = 0; k < count; k++) {
-      const x0 = cx + hw - (k * 2 * hw) / n;
-      const x1 = cx + hw - ((k + 1) * 2 * hw) / n;
-      d += `Q${((x0 + x1) / 2).toFixed(1)} ${base + 17} ${x1.toFixed(1)} ${base} `;
+      const x0 = cx + hw - (k * 2 * hw) / n, x1 = cx + hw - ((k + 1) * 2 * hw) / n;
+      const dx = x0 - x1, xm = (x0 + x1) / 2;
+      d += `Q${(x0 - dx * 0.12).toFixed(1)} ${base + 9} ${xm.toFixed(1)} ${base + 27} Q${(x1 + dx * 0.12).toFixed(1)} ${base + 8} ${x1.toFixed(1)} ${base} `;
     }
     return d;
   };
 
   for (let i = tiers.length - 1; i >= 0; i--) {
     const [apex, base, hw] = tiers[i];
-    svgEl("path", { d: `M${cx} ${apex} L${cx + hw} ${base} ${edge(hw, base, n)}Z`, fill: `url(#t${i})` }, layers);
-    svgEl("path", { d: `M${cx} ${apex} L${cx - hw} ${base} L${cx - hw * 0.35} ${base} Z`, fill: "#fff", opacity: ".07" }, layers);   // light side
-    svgEl("path", { d: `M${cx} ${apex} L${cx + hw} ${base} ${edge(hw, base, n / 2)}L${cx} ${base} Z`, fill: "#000", opacity: ".2" }, layers); // shadow side
-    svgEl("path", { d: `M${cx + hw} ${base} ${edge(hw, base, n)}`, fill: "none", stroke: "#f6fbff", "stroke-width": 4.5, "stroke-linecap": "round", opacity: ".92" }, layers); // snow on branch tips
-    // a few branch lines
-    for (let b = 1; b <= 3; b++) {
-      const y = apex + ((base - apex) * b) / 4.2;
-      const w = (hw * (y - apex)) / (base - apex) * 0.8;
-      svgEl("path", { d: `M${cx - w} ${y + 6} Q${cx - w / 2} ${y - 3} ${cx} ${y + 2}`, fill: "none", stroke: "#fff", "stroke-width": 1, opacity: ".12" }, layers);
+    svgEl("path", { d: `M${cx} ${apex} L${cx + hw} ${base} ${edge(hw, base, n)}Z`, fill: `url(#tg${i})` }, layers);
+    svgEl("path", { d: `M${cx} ${apex} L${cx - hw} ${base} L${cx - hw * 0.3} ${base} Z`, fill: "#fff", opacity: ".08" }, layers);
+    svgEl("path", { d: `M${cx} ${apex} L${cx + hw} ${base} ${edge(hw, base, n / 2)}L${cx} ${base} Z`, fill: "#02160f", opacity: ".26" }, layers);
+    // branch fronds
+    for (let r = 1; r <= 4; r++) {
+      const y = apex + (base - apex) * (0.18 + r * 0.18);
+      const w = (hw * (y - apex)) / (base - apex) * 0.85;
+      [-1, 1].forEach(side => {
+        svgEl("path", { d: `M${cx} ${y - 4} Q${cx + side * w * 0.55} ${y - 9} ${cx + side * w} ${y + 8}`, fill: "none", stroke: side < 0 ? "#b8ffdf" : "#021a10", "stroke-width": 1.5, "stroke-linecap": "round", opacity: side < 0 ? ".2" : ".22" }, layers);
+      });
     }
+    // snow on the bough tips
+    svgEl("path", { d: `M${cx + hw} ${base} ${edge(hw, base, n)}`, fill: "none", stroke: "#f6fbff", "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: ".93" }, layers);
   }
 
-  // Garlands with glowing bulbs
+  // Tinsel garlands with glowing bulbs
   const colors = ["#fff1b8", "#ffb347", "#ff7b7b", "#8fd3ff"];
   let count = 0;
   tiers.forEach(([apex, base, hw]) => {
-    [0.5, 0.82].forEach(f => {
+    [0.52, 0.84].forEach(f => {
       const y = apex + (base - apex) * f;
-      const w = (hw * (y - apex)) / (base - apex) * 0.9;
-      const path = svgEl("path", { d: `M${cx - w} ${y} Q${cx} ${y + 24} ${cx + w} ${y}` }, garlands);
+      const w = (hw * (y - apex)) / (base - apex) * 0.88;
+      const d = `M${cx - w} ${y} Q${cx} ${y + 26} ${cx + w} ${y}`;
+      const path = svgEl("path", { d, "stroke-width": 2.4 }, garlands);
+      svgEl("path", { d, stroke: "#fff7d6", "stroke-width": 3.4, "stroke-dasharray": "1.4 4", opacity: ".75" }, garlands);
       const length = path.getTotalLength();
-      for (let d = 9; d < length - 5; d += 20) {
-        const p = path.getPointAtLength(d);
+      for (let t = 10; t < length - 6; t += 21) {
+        const p = path.getPointAtLength(t);
         const g = svgEl("g", { class: "bulb" }, lights);
         g.style.animationDelay = (-(count * 0.37) % 2.2).toFixed(2) + "s";
-        svgEl("circle", { cx: p.x.toFixed(1), cy: (p.y + 3).toFixed(1), r: 7, fill: colors[count % 4], opacity: ".25" }, g);
+        svgEl("circle", { cx: p.x.toFixed(1), cy: (p.y + 3).toFixed(1), r: 7.5, fill: colors[count % 4], opacity: ".25" }, g);
         svgEl("circle", { cx: p.x.toFixed(1), cy: (p.y + 3).toFixed(1), r: 2.8, fill: colors[count % 4] }, g);
         count++;
       }
     });
   });
+})();
+
+// =====================================
+// BACKGROUND SCENE: stars, glowing bokeh, pine forest, snowy hills
+// =====================================
+
+(function buildScene() {
+  const sky = document.querySelector(".sky");
+  for (let i = 0; i < 80; i++) {
+    const dot = document.createElement("i");
+    const size = 1 + Math.random() * 2.2;
+    dot.className = "dot";
+    dot.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 60}%;width:${size}px;height:${size}px;animation-delay:-${(Math.random() * 4).toFixed(2)}s`;
+    sky.appendChild(dot);
+  }
+  const bokehColors = ["255,214,120", "255,150,150", "150,220,255", "255,255,255"];
+  for (let i = 0; i < 14; i++) {
+    const b = document.createElement("i");
+    const size = 24 + Math.random() * 60;
+    b.className = "bokeh";
+    b.style.cssText = `left:${Math.random() * 100}%;top:${10 + Math.random() * 75}%;width:${size}px;height:${size}px;background:rgba(${bokehColors[i % 4]},${(0.05 + Math.random() * 0.08).toFixed(2)});animation-duration:${10 + Math.random() * 10}s;animation-delay:-${(Math.random() * 10).toFixed(1)}s`;
+    sky.appendChild(b);
+  }
+
+  const forest = document.getElementById("forest");
+  const pines = (y0, minH, maxH, fill, opacity, step) => {
+    let d = "";
+    for (let x = -40; x < 1240; x += step * (0.7 + Math.random() * 0.6)) {
+      const h = minH + Math.random() * (maxH - minH), w = h * 0.45;
+      d += `M${x.toFixed(0)} ${y0} L${(x + w * 0.5).toFixed(0)} ${(y0 - h).toFixed(0)} L${(x + w).toFixed(0)} ${y0} Z `;
+      d += `M${(x + w * 0.1).toFixed(0)} ${(y0 - h * 0.35).toFixed(0)} L${(x + w * 0.5).toFixed(0)} ${(y0 - h * 0.85).toFixed(0)} L${(x + w * 0.9).toFixed(0)} ${(y0 - h * 0.35).toFixed(0)} Z `;
+    }
+    svgEl("path", { d, fill, opacity }, forest);
+  };
+  pines(300, 70, 150, "#0e4143", ".7", 24);
+  pines(312, 55, 115, "#082c2d", ".95", 28);
+  svgEl("path", { d: "M0 296 Q200 268 420 290 T840 284 T1200 278 L1200 320 L0 320 Z", fill: "#e9f4f1" }, forest);
+  svgEl("path", { d: "M0 312 Q300 297 600 308 T1200 300 L1200 320 L0 320 Z", fill: "#cfe6e0" }, forest);
 })();
 
 // =====================================
