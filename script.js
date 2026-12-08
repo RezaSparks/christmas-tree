@@ -365,72 +365,61 @@ wishForm.addEventListener("submit", async event => {
 });
 
 // =====================================
-// MUSIC: plays music.mp3 if present, otherwise a built-in
-// music-box carol ("We Wish You a Merry Christmas", public domain)
+// MUSIC: play the first 20 seconds of your supplied audio file
 // =====================================
 
 const musicButton = document.getElementById("musicButton");
 const bgm = document.getElementById("bgm");
-
-const MELODY = [
-  [62, 1],
-  [67, 1], [67, .5], [69, .5], [67, .5], [66, .5],
-  [64, 1], [64, 1], [64, 1],
-  [69, 1], [69, .5], [71, .5], [69, .5], [67, .5],
-  [66, 1], [62, 1], [62, 1],
-  [71, 1], [71, .5], [72, .5], [71, .5], [69, .5],
-  [67, 1], [64, 1], [62, .5], [62, .5],
-  [64, 1], [69, 1], [66, 1],
-  [67, 3]
-];
-const BEAT = 0.5;
-let audioCtx = null, loopTimer = null, playing = false;
-
-function playLoop() {
-  let t = audioCtx.currentTime + 0.15;
-  MELODY.forEach(([midi, beats]) => {
-    const freq = 440 * Math.pow(2, (midi - 69) / 12);
-    const len = Math.max(beats * BEAT * 1.8, 0.6);
-    [[freq, "triangle", 0.2], [freq * 2, "sine", 0.06]].forEach(([f, type, vol]) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.value = f;
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(vol, t + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      osc.connect(gain).connect(audioCtx.destination);
-      osc.start(t);
-      osc.stop(t + len + 0.05);
-    });
-    t += beats * BEAT;
-  });
-  loopTimer = setTimeout(playLoop, (t - audioCtx.currentTime + 1.2) * 1000);
-}
-
-function startSynth() {
-  const AudioCtor = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtor) return;
-  audioCtx = new AudioCtor();
-  playLoop();
-}
-
-function stopSynth() {
-  clearTimeout(loopTimer);
-  if (audioCtx) { audioCtx.close(); audioCtx = null; }
-}
+const MUSIC_LIMIT_SECONDS = 20;
+let playing = false;
+let musicStopTimer = null;
 
 function setMusicUI(on) {
   playing = on;
   musicButton.classList.toggle("on", on);
-  musicButton.setAttribute("aria-pressed", on);
+  musicButton.setAttribute("aria-pressed", String(on));
   musicButton.setAttribute("aria-label", on ? "Pause music" : "Play music");
+  musicButton.textContent = on ? "Ⅱ" : "♪";
+}
+
+function stopMusic() {
+  clearTimeout(musicStopTimer);
+  bgm.pause();
+  setMusicUI(false);
 }
 
 musicButton.addEventListener("click", async () => {
-  if (playing) { bgm.pause(); stopSynth(); setMusicUI(false); return; }
-  try { await bgm.play(); } catch (err) { startSynth(); }
-  setMusicUI(true);
+  if (playing) {
+    stopMusic();
+    return;
+  }
+
+  try {
+    // Start from the beginning each time the visitor presses Play.
+    bgm.currentTime = 0;
+    await bgm.play();
+    setMusicUI(true);
+    clearTimeout(musicStopTimer);
+    musicStopTimer = setTimeout(stopMusic, MUSIC_LIMIT_SECONDS * 1000);
+  } catch (error) {
+    console.error("Music could not be played:", error);
+    statusBox.textContent = "Music couldn't be played. Check that the audio file is in the correct folder.";
+    setMusicUI(false);
+  }
 });
 
-loadWishes();
+// Stop at 20 seconds; do not loop the song.
+bgm.addEventListener("timeupdate", () => {
+  if (bgm.currentTime >= MUSIC_LIMIT_SECONDS) {
+    stopMusic();
+    bgm.currentTime = MUSIC_LIMIT_SECONDS;
+  }
+});
+
+bgm.addEventListener("ended", () => setMusicUI(false));
+bgm.addEventListener("error", () => {
+  setMusicUI(false);
+  statusBox.textContent = "The music file could not be found. Add fairytale-of-new-york.mp3 beside index.html.";
+});
+
+setMusicUI(false);
