@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>For My Favourite People — A Christmas Wish Tree</title>
+<title>Reza's Christmas Tree</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,700;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -29,11 +29,11 @@
 <button id="musicButton" class="music" aria-label="Play music" aria-pressed="false">♪</button>
 
 <main class="container">
-  <h1>For My Favourite People</h1>
-  <p class="subtitle">A little Christmas corner, made by me, for all of you — and for the memories that made this year special.</p>
+  <h1>Reza's Christmas Tree</h1>
+  <p class="subtitle">A little Christmas tree, made special by the people in my life.</p>
 
   <div class="tree-stage">
-    <svg class="tree-art" viewBox="0 0 320 440" role="img" aria-label="A full, decorated Christmas tree with glowing lights and snowy branches">
+    <svg class="tree-art" viewBox="0 0 320 440" role="img" aria-label="A simple evergreen Christmas tree with plenty of space for friends’ ornaments">
       <defs></defs>
       <g id="treeIllustration"></g>
     </svg>
@@ -41,18 +41,11 @@
     <div class="tree" id="ornaments"></div>
   </div>
 
-  <div class="tree-options" role="group" aria-label="Choose a Christmas tree style">
-    <span class="tree-options-label">Choose our tree</span>
-    <button type="button" class="tree-option active" data-tree-style="classic" aria-pressed="true">The Christmas Classic</button>
-    <button type="button" class="tree-option" data-tree-style="snowy" aria-pressed="false">Snow-Kissed</button>
-    <button type="button" class="tree-option" data-tree-style="storybook" aria-pressed="false">Golden Storybook</button>
-  </div>
-
-  <p class="tree-message">For every laugh, late-night conversation, and memory we made — there is a little place for you here.</p>
-  <button id="addWishButton" class="cta">Add your little piece of Christmas</button>
-  <p class="counter"><span id="wishCount">0</span> friends have added a little sparkle</p>
-  <p class="reveal" id="revealNote"></p>
-  <p class="personal-signoff">Made with love, just for you.</p>
+  <p class="tree-message">Choose an ornament, then leave a wish for me for the year ahead. I'd love to know what you wish for me in the New Year!</p>
+  <button id="addWishButton" class="cta">Choose an ornament &amp; leave a wish</button>
+  <p class="counter"><span id="wishCount">0</span> <span class="counter-label" id="wishCountLabel">friends have added their ornaments.</span></p>
+  <p class="reveal" id="revealNote">Wishes stay secret until Christmas...</p>
+  
   <p class="status" id="status" role="status"></p>
 
   <nav class="socials" aria-label="Social links">
@@ -71,7 +64,7 @@
 <div class="modal" id="wishModal" role="dialog" aria-modal="true" aria-labelledby="wishTitle">
   <div class="modal-content">
     <button class="close-button" id="closeModal" aria-label="Close">×</button>
-    <h2 id="wishTitle">Leave a little Christmas magic</h2>
+    <h2 id="wishTitle">Add your ornament</h2>
     <form id="wishForm">
       <input type="text" id="visitorName" placeholder="What should we call you?" maxlength="30" required>
 
@@ -87,7 +80,7 @@
         <label><input type="radio" name="ornament" value="candy"><span><svg><use href="#o-candy"/></svg>Candy cane</span></label>
       </fieldset>
 
-      <textarea id="visitorWish" placeholder="A wish, a hope, or a little message for Christmas..." maxlength="300" required></textarea>
+      <textarea id="visitorWish" placeholder="Write a wish for Reza for the year ahead..." maxlength="300" required></textarea>
       <p class="privacy-note">Your name and ornament will appear on the tree. Your wish stays private until Christmas Day.</p>
       <p class="status" id="formStatus" role="alert"></p>
       <button type="submit" class="cta">Add it to the tree</button>
