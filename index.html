@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A Little Christmas, A Lot of Heart</title>
+<title>For My Favourite People — A Christmas Wish Tree</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,700;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -29,51 +29,30 @@
 <button id="musicButton" class="music" aria-label="Play music" aria-pressed="false">♪</button>
 
 <main class="container">
-  <h1>A Little Christmas, A Lot of Heart</h1>
-  <p class="subtitle">A little place for the people, memories, and wishes that make this season feel like home.</p>
+  <h1>For My Favourite People</h1>
+  <p class="subtitle">A little Christmas corner, made by me, for all of you — and for the memories that made this year special.</p>
 
   <div class="tree-stage">
-    <svg class="tree-art" viewBox="0 0 320 440" role="img" aria-label="A decorated Christmas tree">
-      <defs>
-        <linearGradient id="t0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3bbf84"/><stop offset="1" stop-color="#1b8559"/></linearGradient>
-        <linearGradient id="t1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fae74"/><stop offset="1" stop-color="#157049"/></linearGradient>
-        <linearGradient id="t2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27a06a"/><stop offset="1" stop-color="#0f5f3d"/></linearGradient>
-        <linearGradient id="t3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f9161"/><stop offset="1" stop-color="#0a4c32"/></linearGradient>
-        <linearGradient id="trunkG" x1="0" x2="1"><stop offset="0" stop-color="#5a3520"/><stop offset="1" stop-color="#8f5e3b"/></linearGradient>
-        <radialGradient id="halo"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
-        <filter id="soft"><feGaussianBlur stdDeviation="4"/></filter>
-      </defs>
-
-      <ellipse cx="160" cy="408" rx="152" ry="22" fill="#f1f8f6"/>
-      <ellipse cx="160" cy="414" rx="150" ry="14" fill="#9fc5bb" opacity=".3" filter="url(#soft)"/>
-      <rect x="141" y="344" width="38" height="58" rx="4" fill="url(#trunkG)"/>
-
-      <g id="layers"></g>
-      <g id="garlands" fill="none" stroke="#f2d28b" stroke-width="2" stroke-linecap="round" opacity=".85"></g>
-      <g id="lights"></g>
-
-      <!-- gifts -->
-      <g>
-        <rect x="64" y="378" width="34" height="26" rx="3" fill="#c0392b"/><rect x="78" y="378" width="6" height="26" fill="#f2d28b"/>
-        <rect x="92" y="388" width="26" height="18" rx="3" fill="#2e6fbd"/><rect x="102" y="388" width="5" height="18" fill="#f2d28b"/>
-        <rect x="214" y="382" width="30" height="22" rx="3" fill="#8e44ad"/><rect x="226" y="382" width="5" height="22" fill="#f2d28b"/>
-        <rect x="240" y="372" width="28" height="32" rx="3" fill="#d4a93c"/><rect x="252" y="372" width="5" height="32" fill="#c0392b"/>
-      </g>
-
-      <circle class="halo" cx="160" cy="34" r="56" fill="url(#halo)"/>
-      <g class="star">
-        <path d="M160 0v68M126 34h68M136 10l48 48M184 10l-48 48" stroke="#fff2c2" stroke-width=".8" opacity=".6"/>
-        <polygon points="160,12 166.5,28 184,29 170.5,40 175,57 160,47.5 145,57 149.5,40 136,29 153.5,28" fill="#ffd66b" stroke="#fff2c2" stroke-width="1.4" stroke-linejoin="round"/>
-      </g>
+    <svg class="tree-art" viewBox="0 0 320 440" role="img" aria-label="A full, decorated Christmas tree with glowing lights and snowy branches">
+      <defs></defs>
+      <g id="treeIllustration"></g>
     </svg>
 
     <div class="tree" id="ornaments"></div>
   </div>
 
-  <p class="tree-message">Different wishes. Different stories. One little tree bringing us together.</p>
+  <div class="tree-options" role="group" aria-label="Choose a Christmas tree style">
+    <span class="tree-options-label">Choose our tree</span>
+    <button type="button" class="tree-option active" data-tree-style="classic" aria-pressed="true">The Christmas Classic</button>
+    <button type="button" class="tree-option" data-tree-style="snowy" aria-pressed="false">Snow-Kissed</button>
+    <button type="button" class="tree-option" data-tree-style="storybook" aria-pressed="false">Golden Storybook</button>
+  </div>
+
+  <p class="tree-message">For every laugh, late-night conversation, and memory we made — there is a little place for you here.</p>
   <button id="addWishButton" class="cta">Add your little piece of Christmas</button>
-  <p class="counter"><span id="wishCount">0</span> little moments on our tree</p>
+  <p class="counter"><span id="wishCount">0</span> friends have added a little sparkle</p>
   <p class="reveal" id="revealNote"></p>
+  <p class="personal-signoff">Made with love, just for you.</p>
   <p class="status" id="status" role="status"></p>
 
   <nav class="socials" aria-label="Social links">
