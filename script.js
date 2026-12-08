@@ -54,7 +54,7 @@ function buildTree() {
     svgEl("stop", { offset: "1", "stop-color": "#09291d" }, grad);
   });
 
-  // Soft ground, trunk and gifts frame the tree without crowding its branches.
+  // Keep the familiar tree base and simple Christmas details; the branches themselves stay undecorated.
   svgEl("ellipse", { cx: 160, cy: 412, rx: 137, ry: 16, fill: "#dce8df", opacity: ".12" }, root);
   svgEl("ellipse", { cx: 160, cy: 405, rx: 111, ry: 10, fill: "#e8eee3", opacity: ".62" }, root);
   svgEl("rect", { x: 145, y: 337, width: 30, height: 68, rx: 4, fill: "url(#treeTrunk)" }, root);
@@ -83,8 +83,21 @@ function buildTree() {
     }
   });
 
-  // Keep the tree completely undecorated: visitors' ornaments are the only decorations.
-  // No fixed lights, topper, garlands, baubles, or gift boxes are drawn.
+  // A simple traditional star topper and a few presents remain. No built-in
+  // baubles, fairy lights, bulbs, or garlands: visitors' ornaments are the decorations.
+  const star = "M160 7 L165.5 19 L178.5 20.2 L168.8 28.7 L171.6 41.5 L160 34.8 L148.4 41.5 L151.2 28.7 L141.5 20.2 L154.5 19 Z";
+  svgEl("path", { d: star, fill: "#f3d48b", stroke: "#fff0c4", "stroke-width": "1.8", "stroke-linejoin": "round" }, root);
+
+  const gift = (x, y, w, h, color) => {
+    svgEl("rect", { x, y, width: w, height: h, rx: 2, fill: color }, root);
+    svgEl("rect", { x: x + w * .43, y, width: w * .14, height: h, fill: "#e9d39b" }, root);
+    svgEl("rect", { x: x - 2, y: y + h * .2, width: w + 4, height: h * .16, rx: 1, fill: color }, root);
+    svgEl("path", { d: `M${x+w*.5} ${y+h*.2} C${x+w*.12} ${y-h*.12} ${x+w*.16} ${y+h*.02} ${x+w*.5} ${y+h*.2} C${x+w*.84} ${y-h*.12} ${x+w*.88} ${y+h*.02} ${x+w*.5} ${y+h*.2}`, fill: "none", stroke: "#e9d39b", "stroke-width": "2" }, root);
+  };
+  gift(58, 376, 31, 29, "#9b4a3e");
+  gift(91, 389, 25, 20, "#477b68");
+  gift(211, 385, 30, 24, "#b18a4d");
+  gift(245, 373, 27, 32, "#8e4d58");
 
 }
 
