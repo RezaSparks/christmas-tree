@@ -35,76 +35,144 @@ function svgEl(name, attrs, parent) {
   return el;
 }
 
-(function buildTree() {
-  const svg = document.querySelector(".tree-art");
-  const defs = svg.querySelector("defs");
-  const layers = document.getElementById("layers");
-  const garlands = document.getElementById("garlands");
-  const lights = document.getElementById("lights");
-  const cx = 160, n = 6;
-  const tiers = [[46, 132, 54], [90, 184, 82], [130, 236, 106], [172, 292, 128], [214, 340, 142]]; // apex, base, half-width
-  const shades = [["#56d8a0", "#22a06c"], ["#41c58c", "#1a8858"], ["#32b27c", "#127349"], ["#289f6b", "#0e6040"], ["#1f8c5c", "#0a4d33"]];
+const TREE_STYLES = {
+  classic: {
+    greens: ["#315f42", "#214d35", "#173f2c", "#103522", "#0a291b"],
+    edge: "#8eaa83", snow: "#f7f2df", garland: "#d9b76f",
+    baubles: ["#a94136", "#d7b66d", "#e8d9b5", "#6d8b70"],
+    light: ["#ffe5a0", "#f4bd73", "#f7e7c5"], star: "#f4cf79"
+  },
+  snowy: {
+    greens: ["#668b78", "#4e7968", "#3b6959", "#2b5749", "#20483d"],
+    edge: "#d9e8df", snow: "#fffdf6", garland: "#d5e2dc",
+    baubles: ["#b9d1d2", "#e9d5b7", "#f7f1e7", "#9bb9a8"],
+    light: ["#fff4d7", "#d9eff0", "#ffffff"], star: "#fff1c8"
+  },
+  storybook: {
+    greens: ["#496044", "#354d38", "#293e30", "#1e3328", "#14291f"],
+    edge: "#9eaa78", snow: "#f2ead7", garland: "#c99d53",
+    baubles: ["#a63d35", "#d3a34f", "#e9d7ac", "#526c50"],
+    light: ["#ffe3a1", "#f6c66d", "#fff2cf"], star: "#e9bd68"
+  }
+};
 
-  shades.forEach(([top, bottom], i) => {
-    const g = svgEl("linearGradient", { id: "tg" + i, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-    svgEl("stop", { offset: 0, "stop-color": top }, g);
-    svgEl("stop", { offset: 1, "stop-color": bottom }, g);
+function buildTree(styleName = "classic") {
+  const root = document.getElementById("treeIllustration");
+  if (!root) return;
+  root.replaceChildren();
+  const palette = TREE_STYLES[styleName] || TREE_STYLES.classic;
+  const defs = svgEl("defs", {}, root);
+
+  const trunk = svgEl("linearGradient", { id: "treeTrunk", x1: "0", x2: "1" }, defs);
+  svgEl("stop", { offset: "0", "stop-color": "#4a2d20" }, trunk);
+  svgEl("stop", { offset: ".48", "stop-color": "#936344" }, trunk);
+  svgEl("stop", { offset: "1", "stop-color": "#39251c" }, trunk);
+
+  palette.greens.forEach((color, i) => {
+    const grad = svgEl("linearGradient", { id: `treeGreen${i}`, x1: "0", y1: "0", x2: "0.9", y2: "1" }, defs);
+    svgEl("stop", { offset: "0", "stop-color": i < 2 ? "#6f9a72" : "#557b5c", "stop-opacity": ".88" }, grad);
+    svgEl("stop", { offset: ".35", "stop-color": color }, grad);
+    svgEl("stop", { offset: "1", "stop-color": "#071d15" }, grad);
   });
-  const sg = svgEl("linearGradient", { id: "starG", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-  svgEl("stop", { offset: 0, "stop-color": "#fff6c8" }, sg);
-  svgEl("stop", { offset: 1, "stop-color": "#ffc23a" }, sg);
-  svg.querySelector(".star polygon").setAttribute("fill", "url(#starG)");
+  const glow = svgEl("radialGradient", { id: "treeGlow" }, defs);
+  svgEl("stop", { offset: "0", "stop-color": palette.star, "stop-opacity": ".42" }, glow);
+  svgEl("stop", { offset: "1", "stop-color": palette.star, "stop-opacity": "0" }, glow);
 
-  // Drooping, pointed boughs along the bottom edge, drawn right to left
-  const edge = (hw, base, count) => {
-    let d = "";
-    for (let k = 0; k < count; k++) {
-      const x0 = cx + hw - (k * 2 * hw) / n, x1 = cx + hw - ((k + 1) * 2 * hw) / n;
-      const dx = x0 - x1, xm = (x0 + x1) / 2;
-      d += `Q${(x0 - dx * 0.12).toFixed(1)} ${base + 9} ${xm.toFixed(1)} ${base + 27} Q${(x1 + dx * 0.12).toFixed(1)} ${base + 8} ${x1.toFixed(1)} ${base} `;
-    }
-    return d;
-  };
+  // Snowy ground and a softly lit pool beneath the tree.
+  svgEl("ellipse", { cx: 160, cy: 411, rx: 139, ry: 18, fill: "#dce8df", opacity: ".18" }, root);
+  svgEl("ellipse", { cx: 160, cy: 405, rx: 112, ry: 12, fill: palette.snow, opacity: ".9" }, root);
+  svgEl("ellipse", { cx: 160, cy: 400, rx: 92, ry: 8, fill: "#fff", opacity: ".38" }, root);
+  svgEl("rect", { x: 143, y: 342, width: 34, height: 61, rx: 5, fill: "url(#treeTrunk)" }, root);
+  svgEl("path", { d: "M145 354h30M145 365h30M145 377h30", stroke: "#d1a17a", opacity: ".22", "stroke-width": "2" }, root);
 
-  for (let i = tiers.length - 1; i >= 0; i--) {
-    const [apex, base, hw] = tiers[i];
-    svgEl("path", { d: `M${cx} ${apex} L${cx + hw} ${base} ${edge(hw, base, n)}Z`, fill: `url(#tg${i})` }, layers);
-    svgEl("path", { d: `M${cx} ${apex} L${cx - hw} ${base} L${cx - hw * 0.3} ${base} Z`, fill: "#fff", opacity: ".08" }, layers);
-    svgEl("path", { d: `M${cx} ${apex} L${cx + hw} ${base} ${edge(hw, base, n / 2)}L${cx} ${base} Z`, fill: "#02160f", opacity: ".26" }, layers);
-    // branch fronds
-    for (let r = 1; r <= 4; r++) {
-      const y = apex + (base - apex) * (0.18 + r * 0.18);
-      const w = (hw * (y - apex)) / (base - apex) * 0.85;
-      [-1, 1].forEach(side => {
-        svgEl("path", { d: `M${cx} ${y - 4} Q${cx + side * w * 0.55} ${y - 9} ${cx + side * w} ${y + 8}`, fill: "none", stroke: side < 0 ? "#b8ffdf" : "#021a10", "stroke-width": 1.5, "stroke-linecap": "round", opacity: side < 0 ? ".2" : ".22" }, layers);
-      });
+  // Five overlapping, curved bough tiers create a fuller, more natural silhouette.
+  const tiers = [
+    { top: 35, bottom: 137, width: 54 },
+    { top: 79, bottom: 194, width: 83 },
+    { top: 123, bottom: 251, width: 108 },
+    { top: 168, bottom: 308, width: 132 },
+    { top: 214, bottom: 355, width: 148 }
+  ];
+  tiers.slice().reverse().forEach((tier, reverseIndex) => {
+    const i = 4 - reverseIndex;
+    const { top, bottom, width } = tier;
+    const d = `M160 ${top} C146 ${top+29} ${160-width*.58} ${bottom-37} ${160-width} ${bottom-3} C${160-width*.78} ${bottom-14} ${160-width*.65} ${bottom+7} ${160-width*.43} ${bottom-3} C${160-width*.25} ${bottom+17} ${160-width*.12} ${bottom+7} 160 ${bottom+1} C${160+width*.12} ${bottom+7} ${160+width*.25} ${bottom+17} ${160+width*.43} ${bottom-3} C${160+width*.65} ${bottom+7} ${160+width*.78} ${bottom-14} ${160+width} ${bottom-3} C${160+width*.58} ${bottom-37} 174 ${top+29} 160 ${top}Z`;
+    svgEl("path", { d, fill: `url(#treeGreen${i})`, stroke: "#071d15", "stroke-opacity": ".32", "stroke-width": "1.4", "stroke-linejoin": "round" }, root);
+    // Fine branch veins and individual needle tips catch the warm light.
+    for (let side of [-1, 1]) {
+      for (let j = 0; j < 4; j++) {
+        const y = top + 30 + j * ((bottom - top - 35) / 4);
+        const progress = (y - top) / (bottom - top);
+        const x = 160 + side * width * progress * .83;
+        const tipX = x + side * (8 + j * 1.8);
+        svgEl("path", { d: `M160 ${y-8} Q${x-side*8} ${y-13} ${tipX} ${y+4}`, fill: "none", stroke: palette.edge, "stroke-opacity": styleName === "snowy" ? ".55" : ".2", "stroke-width": "1.7", "stroke-linecap": "round" }, root);
+      }
     }
-    // snow on the bough tips
-    svgEl("path", { d: `M${cx + hw} ${base} ${edge(hw, base, n)}`, fill: "none", stroke: "#f6fbff", "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: ".93" }, layers);
+    // A delicate line of snow rests on each tier's outer boughs.
+    if (styleName !== "storybook" || i % 2 === 0) {
+      const snowPath = `M${160-width*.98} ${bottom-4} Q${160-width*.7} ${bottom-17} ${160-width*.43} ${bottom-3} Q160 ${bottom+13} ${160+width*.43} ${bottom-3} Q${160+width*.7} ${bottom-17} ${160+width*.98} ${bottom-4}`;
+      svgEl("path", { d: snowPath, fill: "none", stroke: palette.snow, "stroke-width": styleName === "snowy" ? "5.5" : "3.2", "stroke-linecap": "round", opacity: styleName === "snowy" ? ".95" : ".72" }, root);
+    }
+  });
+
+  // A fine, sweeping ribbon of warm light winds around the tree.
+  const garland = svgEl("g", { fill: "none", "stroke-linecap": "round" }, root);
+  const ribbonPath = "M151 93 C206 115 214 136 159 158 C96 184 98 207 163 229 C231 252 222 276 157 298 C105 316 113 333 160 343";
+  svgEl("path", { d: ribbonPath, stroke: "#120f0a", "stroke-width": "5", opacity: ".22" }, garland);
+  svgEl("path", { d: ribbonPath, stroke: palette.garland, "stroke-width": styleName === "storybook" ? "3.1" : "2.2", opacity: ".94" }, garland);
+  svgEl("path", { d: ribbonPath, stroke: "#fff1c9", "stroke-width": "1", "stroke-dasharray": "1 8", opacity: ".8" }, garland);
+
+  // Small warm bulbs are placed along the ribbon.
+  const bulbColors = palette.light;
+  for (let i = 0; i < 32; i++) {
+    const y = 103 + i * 7.4;
+    const progress = (y - 93) / 250;
+    const x = 160 + Math.sin(progress * Math.PI * 4.1 - .45) * (17 + progress * 61);
+    svgEl("circle", { cx: x, cy: y, r: 6.2, fill: bulbColors[i % bulbColors.length], opacity: ".13", class: "tree-bulb-halo" }, root);
+    svgEl("circle", { cx: x, cy: y, r: 2.1, fill: bulbColors[i % bulbColors.length], class: "tree-bulb" }, root);
   }
 
-  // Tinsel garlands with glowing bulbs
-  const colors = ["#fff1b8", "#ffb347", "#ff7b7b", "#8fd3ff"];
-  let count = 0;
-  tiers.forEach(([apex, base, hw]) => {
-    [0.52, 0.84].forEach(f => {
-      const y = apex + (base - apex) * f;
-      const w = (hw * (y - apex)) / (base - apex) * 0.88;
-      const d = `M${cx - w} ${y} Q${cx} ${y + 26} ${cx + w} ${y}`;
-      const path = svgEl("path", { d, "stroke-width": 2.4 }, garlands);
-      svgEl("path", { d, stroke: "#fff7d6", "stroke-width": 3.4, "stroke-dasharray": "1.4 4", opacity: ".75" }, garlands);
-      const length = path.getTotalLength();
-      for (let t = 10; t < length - 6; t += 21) {
-        const p = path.getPointAtLength(t);
-        const g = svgEl("g", { class: "bulb" }, lights);
-        g.style.animationDelay = (-(count * 0.37) % 2.2).toFixed(2) + "s";
-        svgEl("circle", { cx: p.x.toFixed(1), cy: (p.y + 3).toFixed(1), r: 7.5, fill: colors[count % 4], opacity: ".25" }, g);
-        svgEl("circle", { cx: p.x.toFixed(1), cy: (p.y + 3).toFixed(1), r: 2.8, fill: colors[count % 4] }, g);
-        count++;
-      }
+  // Hand-placed heirloom baubles, distributed with breathing room.
+  const baubles = [
+    [143,105],[183,135],[118,158],[204,181],[151,190],[91,220],[177,231],
+    [230,246],[132,258],[75,282],[191,286],[151,315],[247,315],[111,337],[211,340]
+  ];
+  baubles.forEach(([x,y], i) => {
+    const color = palette.baubles[i % palette.baubles.length];
+    svgEl("path", { d: `M${x} ${y-10}v-5`, stroke: palette.garland, "stroke-width": "1.3", opacity: ".9" }, root);
+    svgEl("rect", { x: x-3, y: y-12, width: 6, height: 3, rx: 1, fill: palette.garland }, root);
+    svgEl("circle", { cx: x, cy: y, r: styleName === "storybook" ? 6.8 : 6, fill: color, stroke: "#f9e9c7", "stroke-width": ".8" }, root);
+    svgEl("ellipse", { cx: x-2, cy: y-2.2, rx: 1.7, ry: 2.5, fill: "#fff", opacity: ".52" }, root);
+  });
+
+  // A little star-shaped topper with a soft halo.
+  svgEl("circle", { cx: 160, cy: 29, r: 42, fill: "url(#treeGlow)" }, root);
+  const topper = svgEl("g", { class: "tree-topper" }, root);
+  svgEl("path", { d: "M160 8l5.4 12.8 13.8 1.1-10.4 9 3.1 13.4-11.9-7.2-11.9 7.2 3.1-13.4-10.4-9 13.8-1.1z", fill: palette.star, stroke: "#fff5d7", "stroke-width": "1.5", "stroke-linejoin": "round" }, topper);
+  svgEl("circle", { cx: 160, cy: 28, r: 2.4, fill: "#fffdf2" }, topper);
+
+  // Gifts with fabric-like ribbon details.
+  const gifts = svgEl("g", {}, root);
+  [[45,377,34,25,"#8f3e37"],[84,386,28,19,"#526e68"],[207,382,34,23,"#a27b42"],[245,370,27,34,"#7c4540"]].forEach(([x,y,w,h,c], i) => {
+    svgEl("rect", { x, y, width: w, height: h, rx: 3, fill: c, stroke: "#e6c98c", "stroke-opacity": ".5" }, gifts);
+    svgEl("rect", { x: x+w*.43, y, width: w*.14, height: h, fill: "#d8bd7b" }, gifts);
+    svgEl("rect", { x: x-2, y: y+3, width: w+4, height: 5, rx: 2, fill: "#d8bd7b" }, gifts);
+    svgEl("path", { d: `M${x+w/2} ${y+3}c-13-12-17 1 0 0c13-12 17 1 0 0`, fill: "none", stroke: "#f2dfb6", "stroke-width": "2" }, gifts);
+  });
+}
+
+buildTree();
+document.querySelectorAll("[data-tree-style]").forEach(button => {
+  button.addEventListener("click", () => {
+    const style = button.dataset.treeStyle;
+    buildTree(style);
+    document.querySelectorAll("[data-tree-style]").forEach(option => {
+      const selected = option === button;
+      option.classList.toggle("active", selected);
+      option.setAttribute("aria-pressed", String(selected));
     });
   });
-})();
+});
 
 // =====================================
 // BACKGROUND SCENE: stars, glowing bokeh, pine forest, snowy hills
