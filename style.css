@@ -147,8 +147,8 @@ h1 {
   z-index: -1;
   inset: 10% 3% 0;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(242, 208, 133, .12), transparent 68%);
-  filter: blur(15px);
+  background: none;
+  filter: none;
 }
 
 .tree-art {
@@ -513,20 +513,10 @@ textarea { min-height: 112px; resize: vertical; line-height: 1.5; }
 }
 .tree-stage::before {
   inset: 4% -8% -3%;
-  background: radial-gradient(ellipse, rgba(225, 184, 111, .2), rgba(84, 111, 83, .08) 42%, transparent 72%);
-  filter: blur(24px);
+  background: none;
+  filter: none;
 }
 .tree-art { overflow: visible; }
-.tree-bulb { animation: treeTwinkle 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.tree-bulb-halo { animation: treeHalo 2.8s ease-in-out infinite; }
-.tree-topper { transform-box: fill-box; transform-origin: center; animation: treeTopperGlow 3.5s ease-in-out infinite; filter: drop-shadow(0 0 5px rgba(255, 218, 143, .75)); }
-@keyframes treeTwinkle { 0%,100% { opacity: .62; } 50% { opacity: 1; } }
-@keyframes treeHalo { 0%,100% { opacity: .5; } 50% { opacity: .95; } }
-@keyframes treeTopperGlow { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .tree-bulb, .tree-bulb-halo, .tree-topper { animation: none !important; }
-}
 .personal-signoff {
   margin: 14px 0 0;
   color: rgba(235, 222, 196, .72);
