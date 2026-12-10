@@ -43,8 +43,9 @@ function buildTree() {
   if (!root) return;
   root.replaceChildren();
   const defs = svgEl("defs", {}, root);
+  const el = (n, a, p) => svgEl(n, a, p || root);
 
-  // Deterministic pseudo-random numbers so the tree looks the same on every visit
+  // ---------- helpers ----------
   let seed = 20261225;
   const rand = () => {
     seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
@@ -52,130 +53,320 @@ function buildTree() {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-
-  // ---------- gradients ----------
-  const trunk = svgEl("linearGradient", { id: "treeTrunk", x1: "0", y1: "0", x2: "1", y2: "0" }, defs);
-  svgEl("stop", { offset: "0", "stop-color": "#3a2418" }, trunk);
-  svgEl("stop", { offset: ".45", "stop-color": "#8a5d3f" }, trunk);
-  svgEl("stop", { offset: "1", "stop-color": "#32201a" }, trunk);
-
-  const tiers = [
-    { top: 30,  bottom: 122, w: 54,  base: "#3d9a5a" },
-    { top: 80,  bottom: 182, w: 84,  base: "#33894f" },
-    { top: 130, bottom: 242, w: 110, base: "#2b7a45" },
-    { top: 180, bottom: 296, w: 132, base: "#246c3d" },
-    { top: 228, bottom: 346, w: 151, base: "#1d5d34" }
-  ];
-
-  tiers.forEach((t, i) => {
-    const g = svgEl("linearGradient", { id: `treeGreen${i}`, x1: "0", y1: "0", x2: "1", y2: ".35" }, defs);
-    svgEl("stop", { offset: "0", "stop-color": "#7cc88a" }, g);
-    svgEl("stop", { offset: ".38", "stop-color": t.base }, g);
-    svgEl("stop", { offset: "1", "stop-color": "#0b3022" }, g);
-  });
-
-  const skirt = svgEl("linearGradient", { id: "treeSkirt", x1: "0", y1: "0", x2: "0", y2: "1" }, defs);
-  svgEl("stop", { offset: "0", "stop-color": "#04170f", "stop-opacity": "0" }, skirt);
-  svgEl("stop", { offset: "1", "stop-color": "#04170f", "stop-opacity": ".55" }, skirt);
-
-  const glow = svgEl("radialGradient", { id: "starGlow" }, defs);
-  svgEl("stop", { offset: "0", "stop-color": "#fff0b8", "stop-opacity": ".95" }, glow);
-  svgEl("stop", { offset: ".4", "stop-color": "#ffd66b", "stop-opacity": ".35" }, glow);
-  svgEl("stop", { offset: "1", "stop-color": "#ffd66b", "stop-opacity": "0" }, glow);
-
-  // ---------- ground, snow and trunk ----------
-  svgEl("ellipse", { cx: 160, cy: 412, rx: 140, ry: 16, fill: "#dce8df", opacity: ".12" }, root);
-  svgEl("ellipse", { cx: 160, cy: 405, rx: 114, ry: 10, fill: "#e8eee3", opacity: ".66" }, root);
-  svgEl("rect", { x: 145, y: 330, width: 30, height: 75, rx: 4, fill: "url(#treeTrunk)" }, root);
-  svgEl("path", { d: "M149 352h22M149 365h22M149 378h22", stroke: "#d1a17a", opacity: ".18", "stroke-width": "2" }, root);
-
-  // ---------- one fir tier: sawtooth sides, scalloped skirt ----------
-  const boughPath = (top, bottom, w) => {
-    const cx = 160, h = bottom - top;
-    const steps = Math.max(2, Math.round(w / 34));
-    const amp = Math.min(9, w / 9);
-    const pt = (side, k) => [cx + side * w * (k / steps), top + h * (k / steps)];
-    let d = `M${cx} ${top}`;
-
-    // left side, apex -> bottom-left tip
-    for (let k = 1; k <= steps; k++) {
-      const [px, py] = pt(-1, k - 1), [x, y] = pt(-1, k);
-      d += ` Q${(px + amp * 1.2).toFixed(1)} ${(y - 3).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    }
-    // skirt, left -> right, with drooping scallops
-    const scallops = Math.max(3, Math.round(w / 19));
-    for (let j = 1; j <= scallops; j++) {
-      const x0 = cx - w + (2 * w * (j - 1)) / scallops;
-      const x1 = cx - w + (2 * w * j) / scallops;
-      const yEnd = bottom + (j === scallops ? 0 : (j % 2 ? 4 : 1));
-      d += ` Q${((x0 + x1) / 2).toFixed(1)} ${(bottom - 15).toFixed(1)} ${x1.toFixed(1)} ${yEnd}`;
-    }
-    // right side, bottom-right tip -> apex
-    for (let k = steps; k >= 1; k--) {
-      const [px, py] = pt(1, k), [x, y] = pt(1, k - 1);
-      d += ` Q${(px - amp * 1.2).toFixed(1)} ${(py - 3).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    }
-    return d + "Z";
+  const rr = (a, b) => a + (b - a) * rand();
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+  const lighten = (c, t) => mix(c, [255, 255, 255], t);
+  const darken = (c, t) => mix(c, [0, 0, 0], t);
+  const grad = (id, stops, attrs, kind) => {
+    const g = el(kind || "linearGradient", Object.assign({ id }, attrs || {}), defs);
+    stops.forEach(([o, c, op]) => el("stop", Object.assign({ offset: o, "stop-color": c }, op === undefined ? {} : { "stop-opacity": op }), g));
   };
+  const blur = (id, sd) => {
+    const f = el("filter", { id, x: -80, y: -80, width: 480, height: 600, filterUnits: "userSpaceOnUse" }, defs);
+    el("feGaussianBlur", { stdDeviation: sd }, f);
+  };
+  blur("b05", .5); blur("b1", 1.1); blur("b2", 2.4); blur("b4", 4.5); blur("b8", 8);
 
-  // Draw the lowest tier first so every upper tier overlaps it
-  for (let i = tiers.length - 1; i >= 0; i--) {
-    const { top, bottom, w } = tiers[i];
-    const d = boughPath(top, bottom, w);
-    const clipId = `treeClip${i}`;
-    const clip = svgEl("clipPath", { id: clipId }, defs);
-    svgEl("path", { d }, clip);
+  const grain = el("filter", { id: "grain", x: -80, y: -80, width: 480, height: 600, filterUnits: "userSpaceOnUse" }, defs);
+  el("feTurbulence", { type: "fractalNoise", baseFrequency: ".9", numOctaves: "2", seed: "11", result: "n" }, grain);
+  el("feColorMatrix", { in: "n", type: "matrix", values: "0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.8 0 0 0 -1.25" }, grain);
 
-    svgEl("path", { d, fill: `url(#treeGreen${i})`, stroke: "#06241a", "stroke-opacity": ".45", "stroke-width": "1.2", "stroke-linejoin": "round" }, root);
+  const CX = 160;
 
-    const inner = svgEl("g", { "clip-path": `url(#${clipId})` }, root);
-    // shadow under the skirt gives each tier depth
-    svgEl("rect", { x: 160 - w - 6, y: bottom - 30, width: w * 2 + 12, height: 40, fill: "url(#treeSkirt)" }, inner);
-    // needle strokes
-    for (let n = 0; n < 34; n++) {
-      const y = top + 10 + rand() * (bottom - top - 12);
-      const half = w * ((y - top) / (bottom - top));
-      const x = 160 + (rand() * 2 - 1) * half * .92;
-      const len = 6 + rand() * 7;
-      const tilt = (x < 160 ? -1 : 1) * (2 + rand() * 4);
-      const light = rand() > .45;
-      svgEl("path", { d: `M${x.toFixed(1)} ${y.toFixed(1)}l${(tilt * .4).toFixed(1)} ${len.toFixed(1)}`, stroke: light ? "#b6e2b3" : "#05261a", "stroke-opacity": light ? ".2" : ".28", "stroke-width": "1.3", "stroke-linecap": "round" }, inner);
-    }
-    // a little snow resting on the upper edges
-    svgEl("path", { d: `M${160 - w * .42} ${top + (bottom - top) * .5}q${w * .1} -6 ${w * .22} -2`, stroke: "#fff", "stroke-opacity": ".45", "stroke-width": "2.4", "stroke-linecap": "round", fill: "none" }, inner);
-    svgEl("path", { d: `M${160 + w * .22} ${top + (bottom - top) * .62}q${w * .1} -6 ${w * .2} -2`, stroke: "#fff", "stroke-opacity": ".4", "stroke-width": "2.4", "stroke-linecap": "round", fill: "none" }, inner);
+  // =====================================================
+  // 1. SNOWY GROUND
+  // =====================================================
+  grad("snowG", [[0, "#fbfeff"], [.35, "#e3f0f7"], [1, "#a9c4d6"]], { x1: 0, y1: 0, x2: 0, y2: 1 });
+  const mound = "M-50 440 L-50 412 Q20 384 100 390 Q160 395 220 390 Q300 384 370 412 L370 440Z";
+  const clipM = el("clipPath", { id: "clipMound" }, defs); el("path", { d: mound }, clipM);
+  grad("fadeV", [[0, "#fff", 1], [.55, "#fff", 1], [1, "#fff", 0]], { gradientUnits: "userSpaceOnUse", x1: 0, y1: 403, x2: 0, y2: 436 });
+  grad("fadeH", [[0, "#fff", 0], [.16, "#fff", 1], [.84, "#fff", 1], [1, "#fff", 0]], { gradientUnits: "userSpaceOnUse", x1: -40, y1: 0, x2: 360, y2: 0 });
+  const maskV = el("mask", { id: "maskV", maskUnits: "userSpaceOnUse", x: -80, y: 340, width: 480, height: 140 }, defs);
+  el("rect", { x: -80, y: 340, width: 480, height: 140, fill: "url(#fadeV)" }, maskV);
+  const maskH = el("mask", { id: "maskH", maskUnits: "userSpaceOnUse", x: -80, y: 340, width: 480, height: 140 }, defs);
+  el("rect", { x: -80, y: 340, width: 480, height: 140, fill: "url(#fadeH)" }, maskH);
+  const groundOuter = el("g", { mask: "url(#maskH)" });
+  const groundG = el("g", { mask: "url(#maskV)" }, groundOuter);
+  el("ellipse", { cx: 160, cy: 408, rx: 200, ry: 30, fill: "#04121c", opacity: ".28", filter: "url(#b8)" }, groundG);
+  el("path", { d: mound, fill: "url(#snowG)" }, groundG);
+  const mg = el("g", { "clip-path": "url(#clipMound)" }, groundG);
+  el("rect", { x: -60, y: 370, width: 440, height: 90, fill: "#fff", opacity: ".5", filter: "url(#grain)" }, mg);
+  el("ellipse", { cx: 160, cy: 402, rx: 135, ry: 24, fill: "#274a68", opacity: ".38", filter: "url(#b8)" }, mg);   // cool shadow around the base
+  el("path", { d: "M-50 428 Q40 408 120 420 Q200 432 280 418 Q330 410 370 418 L370 450 L-50 450Z", fill: "#8eaec4", opacity: ".35" }, mg);
+  el("path", { d: "M-50 428 Q40 408 120 420 Q200 432 280 418 Q330 410 370 418", fill: "none", stroke: "#fff", "stroke-width": "2.6", opacity: ".9", filter: "url(#b05)" }, mg);
+  el("path", { d: "M-50 412 Q20 384 100 390 Q160 395 220 390 Q300 384 370 412", fill: "none", stroke: "#fff", "stroke-width": "3", opacity: ".95", filter: "url(#b05)" }, mg);
+  for (let i = 0; i < 26; i++) {
+    const x = rr(-20, 340), y = rr(398, 436);
+    el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: rr(.6, 1.5).toFixed(2), fill: "#fff", opacity: rr(.5, .95).toFixed(2) }, mg);
   }
 
-  // ---------- soft warm fairy lights along each skirt ----------
+  // =====================================================
+  // 2. RED TREE SKIRT (soft felt, folds, white fur trim)
+  // =====================================================
+  const SK = { cx: 160, cy: 397, rx: 108, ry: 20 };
+  grad("skirtG", [[0, "#7d1020"], [.5, "#b81e33"], [1, "#d93a50"]], { cx: ".42", cy: ".38", r: ".72" }, "radialGradient");
+  el("ellipse", { cx: SK.cx, cy: SK.cy + 5, rx: SK.rx + 6, ry: SK.ry + 3, fill: "#06131c", opacity: ".5", filter: "url(#b4)" });
+  el("ellipse", { cx: SK.cx, cy: SK.cy, rx: SK.rx, ry: SK.ry, fill: "url(#skirtG)" });
+  const fold = el("g", {});
+  for (let a = 0; a < 360; a += 11) {
+    const r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    const dark = (a / 11) % 2 === 0;
+    el("path", { d: `M${SK.cx + c * 22} ${SK.cy + s * 4.2} Q${SK.cx + c * SK.rx * .6} ${SK.cy + s * SK.ry * .62 + (dark ? 1.5 : -1.5)} ${SK.cx + c * SK.rx * .98} ${SK.cy + s * SK.ry * .98}`,
+      fill: "none", stroke: dark ? "#3a0510" : "#ff8d9a", "stroke-opacity": dark ? ".3" : ".16", "stroke-width": dark ? "2.4" : "1.6", "stroke-linecap": "round" }, fold);
+  }
+  // gold stitching ring
+  el("ellipse", { cx: SK.cx, cy: SK.cy, rx: SK.rx * .8, ry: SK.ry * .8, fill: "none", stroke: "#f2d48a", "stroke-opacity": ".7", "stroke-width": "1", "stroke-dasharray": "1.5 4.5", "stroke-linecap": "round" });
+  // dark opening where the trunk goes
+  el("ellipse", { cx: SK.cx, cy: SK.cy - 4, rx: 25, ry: 5.4, fill: "#2a0510" });
+  // fur trim
+  for (let pass = 0; pass < 2; pass++) {
+    for (let a = 0; a < 360; a += 4.2) {
+      const r = (a + pass * 2) * Math.PI / 180;
+      const rad = pass ? 3.4 + rand() * 1.4 : 4.4 + rand() * 1.6;
+      const px = SK.cx + Math.cos(r) * (SK.rx + (pass ? 0 : 1.2));
+      const py = SK.cy + Math.sin(r) * (SK.ry + (pass ? 0 : .6)) + (pass ? 1 : 0);
+      el("circle", { cx: px.toFixed(1), cy: py.toFixed(1), r: rad.toFixed(1), fill: pass ? "#cddde8" : "#ffffff" }, root);
+    }
+  }
+  for (let a = 0; a < 360; a += 9) {
+    const r = a * Math.PI / 180;
+    el("circle", { cx: (SK.cx + Math.cos(r) * SK.rx).toFixed(1), cy: (SK.cy + Math.sin(r) * SK.ry - 1).toFixed(1), r: "1.4", fill: "#eef6fb", opacity: ".9" });
+  }
+
+  // =====================================================
+  // 3. TRUNK
+  // =====================================================
+  grad("trunkG", [[0, "#2b1a11"], [.32, "#7b5236"], [.62, "#5a3a26"], [1, "#25160f"]], { x1: 0, y1: 0, x2: 1, y2: 0 });
+  el("path", { d: "M147 318 L173 318 L177 393 Q160 400 143 393Z", fill: "url(#trunkG)" });
+  for (let i = 0; i < 6; i++) {
+    const x = 149 + i * 4.8 + rr(-1, 1);
+    el("path", { d: `M${x} 330 q${rr(-1.4, 1.4)} 18 ${rr(-1, 1)} 36 t${rr(-1.5, 1.5)} 28`, fill: "none", stroke: "#1b0f09", "stroke-opacity": ".35", "stroke-width": "1.1", "stroke-linecap": "round" });
+  }
+
+  // =====================================================
+  // 4. FOLIAGE: real fir boughs, built row by row
+  // =====================================================
+  grad("lightLR", [[0, "#a8ff8c", .2], [.42, "#a8ff8c", 0], [.68, "#00140a", .2], [1, "#00140a", .52]], { gradientUnits: "userSpaceOnUse", x1: 15, y1: 0, x2: 305, y2: 0 });
+  grad("lightTB", [[0, "#00140a", .3], [.4, "#00140a", 0], [1, "#fff", .06]], { x1: 0, y1: 0, x2: 0, y2: 1 });
+
+  const TIERS = [
+    { top: 28, bottom: 118, w: 52 },
+    { top: 74, bottom: 178, w: 83 },
+    { top: 124, bottom: 238, w: 109 },
+    { top: 174, bottom: 295, w: 131 },
+    { top: 224, bottom: 347, w: 152 }
+  ];
+  let bid = 0;
+  const gradPool = {};
+  const q = (p0, p1, p2, t) => [
+    (1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+    (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]
+  ];
+
+  for (let i = TIERS.length - 1; i >= 0; i--) {
+    const t = TIERS[i], h = t.bottom - t.top;
+    const g = el("g", {});
+    const clip = el("clipPath", { id: "ct" + i }, defs);
+    const core = `M${CX} ${t.top + 6} L${CX - t.w * .8} ${t.bottom - 12} L${CX + t.w * .8} ${t.bottom - 12}Z`;
+    el("path", { d: core, fill: "#0b3524" }, g);
+    el("path", { d: core }, clip);
+    const snow = [];
+
+    const bough = (s, y, len, droop, thick, off) => {
+      const Rx = CX + s * (off === undefined ? rr(0, 4) : off), Ry = y;
+      const T = [CX + s * len, y + droop];
+      const Ct = [CX + s * len * .52, y - thick * .8 - rr(0, 3)];
+      const Cb = [CX + s * len * .5, y + thick * .7 + droop * .3];
+      const R1 = [Rx, Ry - thick * .22], R2 = [Rx, Ry + thick * .28];
+      const d = `M${R1[0].toFixed(1)} ${R1[1].toFixed(1)} Q${Ct[0].toFixed(1)} ${Ct[1].toFixed(1)} ${T[0].toFixed(1)} ${T[1].toFixed(1)} Q${Cb[0].toFixed(1)} ${Cb[1].toFixed(1)} ${R2[0].toFixed(1)} ${R2[1].toFixed(1)}Z`;
+      el("path", { d }, clip);
+
+      const depth = Math.min(1, Math.max(0, (y - 35) / 315));
+      let base = mix([70, 188, 96], [20, 104, 52], depth);
+      if (s < 0) base = lighten(base, .07);
+      const j = rr(-9, 9);
+      base = base.map(v => Math.max(0, Math.min(255, Math.round(v + j))));
+      base = base.map(v => Math.round(v / 6) * 6);
+      const gkey = base.join("-");
+      let gid = gradPool[gkey];
+      if (!gid) {
+        gid = gradPool[gkey] = "bg" + (bid++);
+        grad(gid, [[0, rgb(darken(base, .04))], [.55, rgb(darken(base, .22))], [1, rgb(darken(base, .5))]], { x1: 0, y1: 0, x2: 0, y2: 1 });
+      }
+      el("path", { d, fill: `url(#${gid})`, stroke: "none" }, g);
+
+      // Fir sprig: a central twig with needles fanning out in a V toward the tip
+      const M0 = [Rx, Ry], Mc = [CX + s * len * .52, y - 1];
+      const spine = tt => q(M0, Mc, T, tt);
+      const tangent = tt => {
+        const dx = 2 * (1 - tt) * (Mc[0] - M0[0]) + 2 * tt * (T[0] - Mc[0]);
+        const dy = 2 * (1 - tt) * (Mc[1] - M0[1]) + 2 * tt * (T[1] - Mc[1]);
+        const l = Math.hypot(dx, dy) || 1;
+        return [dx / l, dy / l];
+      };
+      const rot = (v, deg) => {
+        const r = deg * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+        return [v[0] * c - v[1] * sn, v[0] * sn + v[1] * c];
+      };
+      const nSteps = Math.max(12, Math.round(len / 1.5));
+      let nLight = "", nMid = "", nDark = "";
+      for (let k = 0; k < nSteps; k++) {
+        const tt = (k + rand() * .9 + .05) / nSteps;
+        const p = spine(tt), tg = tangent(tt);
+        const baseLen = thick * .5 * (1 - tt * .42);
+        [-1, 1].forEach(side => {
+          const up = side < 0;
+          const ang = -s * side * (46 + rr(-16, 16));
+          const v = rot(tg, ang);
+          const ln = baseLen * rr(.6, 1.2);
+          const x2 = (p[0] + v[0] * ln).toFixed(1), y2 = (p[1] + v[1] * ln).toFixed(1);
+          const seg = `M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${x2} ${y2}`;
+          const roll = rand();
+          if (up) { if (roll < .55) nLight += seg; else nMid += seg; }
+          else { if (roll < .55) nDark += seg; else nMid += seg; }
+        });
+      }
+      const sw = { fill: "none", "stroke-linecap": "round", "stroke-width": ".95" };
+      el("path", Object.assign({ d: nDark, stroke: rgb(darken(base, .45)), "stroke-opacity": ".9" }, sw), g);
+      el("path", Object.assign({ d: nMid, stroke: rgb(base), "stroke-opacity": ".95" }, sw), g);
+      el("path", Object.assign({ d: nLight, stroke: rgb(lighten(base, .24)), "stroke-opacity": ".85" }, sw), g);
+      // the twig itself
+      el("path", { d: `M${Rx.toFixed(1)} ${Ry.toFixed(1)} Q${Mc[0].toFixed(1)} ${Mc[1].toFixed(1)} ${T[0].toFixed(1)} ${T[1].toFixed(1)}`, fill: "none", stroke: "#3b2616", "stroke-opacity": ".3", "stroke-width": ".9" }, g);
+
+      if (rand() < .16) {
+        const t1 = .22 + rand() * .15;
+        [t1, t1 + .14 + rand() * .1].forEach(tt => {
+          const p = q(R1, Ct, T, tt);
+          snow.push([p[0], p[1] + 1, 1.8 + rand() * 2.6, .7 + rand() * .5]);
+        });
+      }
+    };
+
+    const thick = 13 + t.w * .085;
+    [.28, .42, .56, .7, .84, 1].forEach(f => {
+      const y = t.top + h * f - 6, half = t.w * f;
+      [-1, 1].forEach(s => {
+        bough(s, y + rr(-2, 3), half * rr(.96, 1.06), rr(14, 22), thick, rr(-8, 6));
+        bough(s, y - rr(3, 6), half * rr(.74, .86), rr(10, 16), thick * .95, rr(-10, 8));
+        bough(s, y - rr(7, 11), half * rr(.5, .62), rr(8, 13), thick * .9, rr(-12, 8));
+      });
+      [-1, 1].forEach(s => bough(s, y + rr(2, 8), half * rr(.28, .46), rr(9, 14), thick * .85, rr(-14, 4)));
+    });
+
+    // lighting overlays, clipped to this tier
+    const og = el("g", { "clip-path": `url(#ct${i})` }, g);
+    el("rect", { x: 0, y: t.top - 6, width: 320, height: h + 30, fill: "url(#lightLR)" }, og);
+    el("rect", { x: 0, y: t.top - 6, width: 320, height: h + 30, fill: "url(#lightTB)" }, og);
+    if (i > 0) {
+      const up = TIERS[i - 1];
+      el("ellipse", { cx: CX, cy: up.bottom + 3, rx: up.w * 1.02, ry: 17, fill: "#010d07", opacity: ".62", filter: "url(#b4)" }, og);
+    }
+    const sg = el("g", { filter: "url(#b05)" }, g);
+    snow.forEach(([x, y, rx, ry]) => el("ellipse", { cx: x.toFixed(1), cy: y.toFixed(1), rx: rx.toFixed(1), ry: ry.toFixed(1), fill: "#f7fcff", opacity: ".65" }, sg));
+  }
+
+  // =====================================================
+  // 5. WARM FAIRY LIGHTS
+  // =====================================================
   if (TREE_LIGHTS) {
-    tiers.forEach((t, i) => {
-      const count = Math.max(3, Math.round(t.w / 22));
-      for (let j = 0; j < count; j++) {
-        const f = (j + .5) / count;
-        const x = 160 - t.w * .82 + f * t.w * 1.64;
-        const y = t.bottom - 9 + Math.sin(f * Math.PI * count) * 2;
-        const c = svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: "1.9", fill: j % 2 ? "#ffe9a8" : "#fff4cf", class: "bulb" }, root);
-        c.style.animationDelay = (-(i * .7 + j * .45)).toFixed(2) + "s";
+    grad("bulbGlow", [[0, "#fff1b8", .95], [.35, "#ffd370", .38], [1, "#ffcf6a", 0]], {}, "radialGradient");
+    TIERS.forEach((t, i) => {
+      if (i === 0) return;
+      const P0 = [CX - t.w * .7, t.bottom - 30], P2 = [CX + t.w * .7, t.bottom - 30], C = [CX, t.bottom + 2];
+      el("path", { d: `M${P0[0]} ${P0[1]} Q${C[0]} ${C[1]} ${P2[0]} ${P2[1]}`, fill: "none", stroke: "#120b06", "stroke-opacity": ".55", "stroke-width": ".9" });
+      const n = Math.round(t.w / 15) + 1;
+      for (let k = 0; k < n; k++) {
+        const p = q(P0, C, P2, (k + .5) / n);
+        const gl = el("circle", { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: "8.5", fill: "url(#bulbGlow)", class: "bulb" });
+        gl.style.animationDelay = (-(i * .8 + k * .55)).toFixed(2) + "s";
+        el("circle", { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: "1.5", fill: "#fff8d8" });
       }
     });
   }
 
-  // ---------- star topper with glow ----------
-  svgEl("circle", { cx: 160, cy: 24, r: 34, fill: "url(#starGlow)", class: "halo" }, root);
-  const star = "M160 5 L165.5 17 L178.5 18.2 L168.8 26.7 L171.6 39.5 L160 32.8 L148.4 39.5 L151.2 26.7 L141.5 18.2 L154.5 17 Z";
-  svgEl("path", { d: star, fill: "#f6d77a", stroke: "#fff0c4", "stroke-width": "1.6", "stroke-linejoin": "round", class: "star" }, root);
+  // =====================================================
+  // 6. FACETED STAR TOPPER
+  // =====================================================
+  grad("starHalo", [[0, "#fff3c4", .95], [.38, "#ffd873", .34], [1, "#ffd873", 0]], {}, "radialGradient");
+  el("circle", { cx: 160, cy: 21, r: 36, fill: "url(#starHalo)", class: "halo" });
+  const sgp = el("g", { class: "star" });
+  const SC = [160, 21], RO = 17.5, RI = 7.6, pts = [];
+  for (let k = 0; k < 10; k++) {
+    const a = (-90 + k * 36) * Math.PI / 180, r = k % 2 ? RI : RO;
+    pts.push([SC[0] + Math.cos(a) * r, SC[1] + Math.sin(a) * r]);
+  }
+  for (let k = 0; k < 10; k += 2) {
+    const o = pts[k], l = pts[(k + 9) % 10], r = pts[(k + 1) % 10];
+    el("path", { d: `M${SC[0]} ${SC[1]} L${l[0].toFixed(1)} ${l[1].toFixed(1)} L${o[0].toFixed(1)} ${o[1].toFixed(1)}Z`, fill: "#ffeaa3" }, sgp);
+    el("path", { d: `M${SC[0]} ${SC[1]} L${o[0].toFixed(1)} ${o[1].toFixed(1)} L${r[0].toFixed(1)} ${r[1].toFixed(1)}Z`, fill: "#e3a63a" }, sgp);
+  }
+  el("path", { d: "M" + pts.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "Z", fill: "none", stroke: "#fff6d2", "stroke-width": ".9", "stroke-linejoin": "round" }, sgp);
 
-  // ---------- presents under the tree ----------
-  const gift = (x, y, w, h, color) => {
-    svgEl("rect", { x, y, width: w, height: h, rx: 2, fill: color }, root);
-    svgEl("rect", { x: x + w * .43, y, width: w * .14, height: h, fill: "#e9d39b" }, root);
-    svgEl("rect", { x: x - 2, y: y + h * .2, width: w + 4, height: h * .16, rx: 1, fill: color }, root);
-    svgEl("path", { d: `M${x+w*.5} ${y+h*.2} C${x+w*.12} ${y-h*.12} ${x+w*.16} ${y+h*.02} ${x+w*.5} ${y+h*.2} C${x+w*.84} ${y-h*.12} ${x+w*.88} ${y+h*.02} ${x+w*.5} ${y+h*.2}`, fill: "none", stroke: "#e9d39b", "stroke-width": "2" }, root);
+  // =====================================================
+  // 7. GIFTS: proper 3/4-view boxes with ribbons and bows
+  // =====================================================
+  grad("frontShade", [[0, "#fff", .1], [1, "#000", .24]], { x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad("sideShade", [[0, "#000", .05], [1, "#000", .3]], { x1: 0, y1: 0, x2: 1, y2: 0 });
+  const pat = (id, w, h, rot, fn) => {
+    const p = el("pattern", { id, width: w, height: h, patternUnits: "userSpaceOnUse", patternTransform: `rotate(${rot})` }, defs);
+    fn(p);
   };
-  gift(58, 376, 31, 29, "#9b4a3e");
-  gift(91, 389, 25, 20, "#477b68");
-  gift(211, 385, 30, 24, "#b18a4d");
-  gift(245, 373, 27, 32, "#8e4d58");
+  pat("pat-stripes", 7, 7, -45, p => el("rect", { x: 0, y: 0, width: 2.4, height: 7, fill: "#fff", opacity: ".3" }, p));
+  pat("pat-dots", 7, 7, 0, p => el("circle", { cx: 3.5, cy: 3.5, r: 1.3, fill: "#fff", opacity: ".85" }, p));
+  pat("pat-stars", 9, 9, 0, p => el("path", { d: "M4.5 1.1l.85 2.55 2.65.1-2.1 1.65.8 2.55-2.2-1.55-2.2 1.55.8-2.55-2.1-1.65 2.65-.1z", fill: "#ffe7a0", opacity: ".85" }, p));
+
+  const giftBox = o => {
+    const { x, y, w, h, dx, dy } = o;
+    const g = el("g", {});
+    el("ellipse", { cx: x + (w + dx) / 2 + 4, cy: y + h + 1.5, rx: (w + dx) * .62, ry: 4.6, fill: "#071622", opacity: ".55", filter: "url(#b2)" }, g);
+    const side = `M${x + w} ${y} L${x + w + dx} ${y - dy} L${x + w + dx} ${y - dy + h} L${x + w} ${y + h}Z`;
+    el("path", { d: side, fill: o.paper[2] }, g);
+    if (o.pat) el("path", { d: side, fill: `url(#pat-${o.pat})`, opacity: ".55" }, g);
+    el("path", { d: side, fill: "url(#sideShade)" }, g);
+    el("rect", { x, y, width: w, height: h, fill: o.paper[1] }, g);
+    if (o.pat) el("rect", { x, y, width: w, height: h, fill: `url(#pat-${o.pat})` }, g);
+    el("rect", { x, y, width: w, height: h, fill: "url(#frontShade)" }, g);
+    const topD = `M${x} ${y} L${x + dx} ${y - dy} L${x + w + dx} ${y - dy} L${x + w} ${y}Z`;
+    el("path", { d: topD, fill: o.paper[0] }, g);
+    if (o.pat) el("path", { d: topD, fill: `url(#pat-${o.pat})`, opacity: ".4" }, g);
+
+    // ribbon running front -> back
+    const rw = Math.max(4.5, Math.min(w, h) * .21), fx = x + w / 2 - rw / 2;
+    el("rect", { x: fx, y, width: rw, height: h, fill: o.rib[1] }, g);
+    el("rect", { x: fx, y, width: rw * .3, height: h, fill: o.rib[0], opacity: ".55" }, g);
+    el("path", { d: `M${fx} ${y} L${fx + dx} ${y - dy} L${fx + rw + dx} ${y - dy} L${fx + rw} ${y}Z`, fill: o.rib[0] }, g);
+    // ribbon running left -> right (top + right side)
+    const rt = .2, tA = .5 - rt, tB = .5 + rt;
+    el("path", { d: `M${x + dx * tA} ${y - dy * tA} L${x + w + dx * tA} ${y - dy * tA} L${x + w + dx * tB} ${y - dy * tB} L${x + dx * tB} ${y - dy * tB}Z`, fill: o.rib[0] }, g);
+    el("path", { d: `M${x + w + dx * tA} ${y - dy * tA} L${x + w + dx * tB} ${y - dy * tB} L${x + w + dx * tB} ${y - dy * tB + h} L${x + w + dx * tA} ${y - dy * tA + h}Z`, fill: o.rib[2] }, g);
+    // crisp edge highlights
+    el("path", { d: `M${x} ${y} L${x + w} ${y} L${x + w + dx} ${y - dy}`, fill: "none", stroke: "#fff", "stroke-opacity": ".38", "stroke-width": ".8", "stroke-linejoin": "round" }, g);
+    el("path", { d: `M${x + w} ${y} L${x + w} ${y + h}`, fill: "none", stroke: "#fff", "stroke-opacity": ".14", "stroke-width": ".8" }, g);
+
+    // bow
+    const bx = x + w / 2 + dx * .5, by = y - dy * .5, bw = Math.max(6, Math.min(w * .34, 12)), bh = bw * .82;
+    const tail = m => `M${bx} ${by} Q${bx + m * bw * .35} ${by + bh * 1.1} ${bx + m * bw * 1.05} ${by + bh * 1.9} L${bx + m * bw * .55} ${by + bh * 1.75} Q${bx + m * bw * .12} ${by + bh * .95} ${bx} ${by}Z`;
+    el("path", { d: tail(-1), fill: o.rib[2], stroke: o.rib[2], "stroke-width": ".3" }, g);
+    el("path", { d: tail(1), fill: o.rib[1], stroke: o.rib[2], "stroke-width": ".3" }, g);
+    const loop = (m, scale, fill, op) => el("path", {
+      d: `M${bx} ${by} C${bx + m * bw * .4 * scale} ${by - bh * 1.7 * scale} ${bx + m * bw * 1.6 * scale} ${by - bh * 1.25 * scale} ${bx + m * bw * 1.25 * scale} ${by + bh * .1 * scale} C${bx + m * bw * .95 * scale} ${by + bh * .65 * scale} ${bx + m * bw * .3 * scale} ${by + bh * .3 * scale} ${bx} ${by}Z`,
+      fill, opacity: op, stroke: o.rib[2], "stroke-width": scale === 1 ? ".5" : "0"
+    }, g);
+    loop(-1, 1, o.rib[1], 1); loop(1, 1, o.rib[1], 1);
+    loop(-1, .55, o.rib[0], .55); loop(1, .55, o.rib[0], .55);
+    el("ellipse", { cx: bx, cy: by, rx: bw * .34, ry: bh * .4, fill: o.rib[1], stroke: o.rib[2], "stroke-width": ".5" }, g);
+    el("ellipse", { cx: bx - bw * .08, cy: by - bh * .1, rx: bw * .12, ry: bh * .12, fill: "#fff", opacity: ".5" }, g);
+  };
+
+  const GOLD = ["#fff2bd", "#eac45f", "#a87a24"], RED = ["#ff9aa0", "#d93645", "#8d1b29"],
+    SILVER = ["#ffffff", "#d9e0e8", "#8d99a8"], GREENR = ["#a8ecc4", "#35a56e", "#1c6844"], WHITE = ["#ffffff", "#f1f1f1", "#b9bfc7"];
+  giftBox({ x: 240, y: 362, w: 30, h: 44, dx: 10, dy: 8, paper: ["#c895d8", "#8f46b0", "#552a6e"], pat: "stars", rib: GOLD });
+  giftBox({ x: 42, y: 368, w: 42, h: 36, dx: 14, dy: 10, paper: ["#5fbf93", "#2e8d68", "#1b5a42"], pat: "stripes", rib: RED });
+  giftBox({ x: 204, y: 392, w: 34, h: 26, dx: 12, dy: 8, paper: ["#ff8088", "#d33345", "#8a1a2b"], pat: "dots", rib: GREENR });
+  giftBox({ x: 90, y: 394, w: 30, h: 24, dx: 10, dy: 8, paper: ["#8db6ff", "#4372d4", "#264a99"], rib: SILVER });
+  giftBox({ x: 276, y: 397, w: 22, h: 18, dx: 8, dy: 6, paper: ["#ffe9a8", "#e0b04a", "#a47628"], rib: RED });
+  giftBox({ x: 64, y: 410, w: 20, h: 15, dx: 7, dy: 5, paper: ["#ffcadd", "#f07fab", "#b24f78"], pat: "dots", rib: WHITE });
 }
 
 buildTree();
