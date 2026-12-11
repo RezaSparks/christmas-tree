@@ -626,162 +626,33 @@ wishForm.addEventListener("submit", async event => {
 });
 
 // =====================================
-// MUSIC: a gentle original lullaby, synthesized in the browser.
-// No audio file needed, nothing copyrighted, and it loops softly.
+// MUSIC: a soft piano Christmas track (a normal mp3 file in the repo).
+// File location:  audio/christmas-piano.mp3   (change MUSIC_SRC below if you name it differently)
 // =====================================
 
 const musicButton = document.getElementById("musicButton");
-const BPM = 62;
-const BEAT = 60 / BPM;
-const LOOP_SECONDS = 32 * BEAT;      // 8 bars of 4 beats
-const MUSIC_VOLUME = 1.2;            // raise or lower the overall loudness here (0 - 1)
-const midiFreq = n => 440 * Math.pow(2, (n - 69) / 12);
+const MUSIC_SRC = "audio/christmas-piano.mp3";
+const MUSIC_VOLUME = 0.5;   // 0 - 1. Never go above 1; that is what makes sound distort.
 
-// C - Am - F - G - C - Em - F - G   (first number = bass, the rest = soft pad)
-const CHORDS = [
-  [48, 60, 64, 67], [45, 57, 60, 64], [41, 57, 60, 65], [43, 59, 62, 67],
-  [48, 60, 64, 67], [40, 59, 64, 67], [41, 57, 60, 65], [43, 59, 62, 67]
-];
+const music = new Audio();
+music.src = MUSIC_SRC;
+music.loop = true;
+music.preload = "none";      // nothing is downloaded until the visitor taps the button
+music.volume = 0;
 
-// [beat, midi note, length in beats] for each bar
-const MELODY = [
-  [[0, 79, 1.5], [1.5, 76, .5], [2, 72, 2]],
-  [[0, 76, 1.5], [1.5, 72, .5], [2, 81, 1], [3, 79, 1]],
-  [[0, 77, 1.5], [1.5, 76, .5], [2, 72, 2]],
-  [[0, 74, 2], [2, 71, 1], [3, 74, 1]],
-  [[0, 76, 1], [1, 79, 1], [2, 84, 2]],
-  [[0, 83, 1.5], [1.5, 79, .5], [2, 76, 2]],
-  [[0, 81, 1], [1, 77, 1], [2, 72, 1], [3, 77, 1]],
-  [[0, 74, 2], [2, 71, 1.5]]
-];
-
-let audio = null;
 let playing = false;
-let nextLoopTime = 0;
-let schedulerTimer = null;
-let suspendTimer = null;
+let fadeTimer = null;
 
-function makeReverb(ctx) {
-  const length = Math.floor(ctx.sampleRate * 2.8);
-  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) {
-    const data = buffer.getChannelData(c);
-    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.6);
-  }
-  const convolver = ctx.createConvolver();
-  convolver.buffer = buffer;
-  return convolver;
-}
-
-function buildAudioGraph(ctx) {
-  const master = ctx.createGain();
-  master.gain.value = 0;
-  master.connect(ctx.destination);
-
-  const bus = ctx.createGain();            // everything plays into here
-  bus.connect(master);
-  const reverb = makeReverb(ctx);
-  const wet = ctx.createGain();
-  wet.gain.value = .55;
-  bus.connect(reverb);
-  reverb.connect(wet);
-  wet.connect(master);
-
-  const padFilter = ctx.createBiquadFilter();   // keeps the pad warm and mellow
-  padFilter.type = "lowpass";
-  padFilter.frequency.value = 800;
-  padFilter.connect(bus);
-
-  return { ctx, master, bus, padFilter };
-}
-
-function playBell(g, when, freq, dur, level) {
-  const { ctx, bus } = g;
-  const env = ctx.createGain();
-  env.gain.setValueAtTime(.0001, when);
-  env.gain.exponentialRampToValueAtTime(level, when + .012);
-  env.gain.exponentialRampToValueAtTime(.0001, when + dur);
-  env.connect(bus);
-  [[1, 1], [2, .26], [3, .09]].forEach(([mult, amp]) => {
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.value = freq * mult;
-    const part = ctx.createGain();
-    part.gain.value = amp;
-    osc.connect(part);
-    part.connect(env);
-    osc.start(when);
-    osc.stop(when + dur + .05);
-  });
-}
-
-function playSustained(g, destination, when, freq, dur, level, type) {
-  const { ctx } = g;
-  const osc = ctx.createOscillator();
-  osc.type = type;
-  osc.frequency.value = freq;
-  osc.detune.value = (Math.random() - .5) * 8;
-  const env = ctx.createGain();
-  env.gain.setValueAtTime(.0001, when);
-  env.gain.linearRampToValueAtTime(level, when + 1.1);
-  env.gain.setValueAtTime(level, when + dur - .9);
-  env.gain.linearRampToValueAtTime(.0001, when + dur + .9);
-  osc.connect(env);
-  env.connect(destination);
-  osc.start(when);
-  osc.stop(when + dur + 1);
-}
-
-function scheduleLoop(g, start) {
-  CHORDS.forEach((chord, bar) => {
-    const t0 = start + bar * 4 * BEAT;
-    const [bass, ...padNotes] = chord;
-
-    playSustained(g, g.bus, t0, midiFreq(bass), 4 * BEAT, .11, "sine");
-    padNotes.forEach(n => playSustained(g, g.padFilter, t0, midiFreq(n), 4 * BEAT, .035, "triangle"));
-
-    // soft music-box arpeggio
-    [0, 1, 2, 1, 0, 1, 2, 1].forEach((idx, i) => {
-      playBell(g, t0 + i * .5 * BEAT, midiFreq(padNotes[idx]), 1.4, .035);
-    });
-
-    // melody
-    MELODY[bar].forEach(([beat, note, len]) => {
-      playBell(g, t0 + beat * BEAT, midiFreq(note), len * BEAT * 1.6 + .7, .085);
-    });
-  });
-}
-
-async function startMusic() {
-  clearTimeout(suspendTimer);
-  if (!audio) {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) throw new Error("Web Audio is not supported");
-    audio = buildAudioGraph(new Ctx());
-    nextLoopTime = audio.ctx.currentTime + .2;
-    scheduleLoop(audio, nextLoopTime);
-    nextLoopTime += LOOP_SECONDS;
-    // Queue the next pass of the loop shortly before the current one ends
-    schedulerTimer = setInterval(() => {
-      if (audio.ctx.currentTime + 3 > nextLoopTime) {
-        scheduleLoop(audio, nextLoopTime);
-        nextLoopTime += LOOP_SECONDS;
-      }
-    }, 500);
-  }
-  await audio.ctx.resume();
-  const now = audio.ctx.currentTime;
-  audio.master.gain.cancelScheduledValues(now);
-  audio.master.gain.setTargetAtTime(MUSIC_VOLUME, now, .6);
-}
-
-function pauseMusic() {
-  if (!audio) return;
-  const { ctx, master } = audio;
-  master.gain.cancelScheduledValues(ctx.currentTime);
-  master.gain.setTargetAtTime(0, ctx.currentTime, .15);
-  clearTimeout(suspendTimer);
-  suspendTimer = setTimeout(() => ctx.suspend(), 800);
+function fadeTo(target, ms, done) {
+  clearInterval(fadeTimer);
+  const from = music.volume;
+  const steps = Math.max(1, Math.round(ms / 40));
+  let i = 0;
+  fadeTimer = setInterval(() => {
+    i++;
+    music.volume = Math.min(1, Math.max(0, from + (target - from) * (i / steps)));
+    if (i >= steps) { clearInterval(fadeTimer); if (done) done(); }
+  }, 40);
 }
 
 function setMusicUI(on) {
@@ -795,17 +666,24 @@ function setMusicUI(on) {
 musicButton.addEventListener("click", async () => {
   if (playing) {
     setMusicUI(false);
-    pauseMusic();
+    fadeTo(0, 400, () => music.pause());
     return;
   }
   try {
-    await startMusic();
+    music.volume = 0;
+    await music.play();
+    fadeTo(MUSIC_VOLUME, 1500);
     setMusicUI(true);
   } catch (error) {
     console.error("Music could not be played:", error);
     statusBox.textContent = "Music couldn't be played on this browser.";
     setMusicUI(false);
   }
+});
+
+music.addEventListener("error", () => {
+  console.error("Music file failed to load. Check that " + MUSIC_SRC + " exists in the repo.");
+  setMusicUI(false);
 });
 
 setMusicUI(false);
