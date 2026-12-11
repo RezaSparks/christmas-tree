@@ -627,11 +627,11 @@ wishForm.addEventListener("submit", async event => {
 
 // =====================================
 // MUSIC: a soft piano Christmas track (a normal mp3 file in the repo).
-// File location:  audio/christmas-piano.mp3   (change MUSIC_SRC below if you name it differently)
+// File location:  /christmas-piano.mp3   (change MUSIC_SRC below if you name it differently)
 // =====================================
 
 const musicButton = document.getElementById("musicButton");
-const MUSIC_SRC = "audio/christmas-piano.mp3";
+const MUSIC_SRC = "christmas-piano.mp3";
 const MUSIC_VOLUME = 0.5;   // 0 - 1. Never go above 1; that is what makes sound distort.
 
 const music = new Audio();
